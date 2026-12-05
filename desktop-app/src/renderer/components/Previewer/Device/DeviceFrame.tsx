@@ -218,10 +218,9 @@ const DeviceFrame = ({
 
   return (
     <div
-      className="group relative h-fit"
-      style={{
-        minWidth: isRestrictedMinimumDeviceSize ? Math.max(scaledWidth, 208) : undefined,
-      }}
+      className={cx('group relative h-fit', {
+        'min-w-52': isRestrictedMinimumDeviceSize,
+      })}
     >
       {/* The label row is also the canvas drag handle, so it stays in the
           tree even when name and dims are toggled off. */}
