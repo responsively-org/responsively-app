@@ -174,11 +174,9 @@ const useDeviceNavigation = ({
       }
     };
 
-    window.electron.ipcRenderer.on<ReloadArgs>('reload', reloadHandler);
+    const unsubscribe = window.electron.ipcRenderer.on<ReloadArgs>('reload', reloadHandler);
 
-    return () => {
-      window.electron.ipcRenderer.removeListener('reload', reloadHandler);
-    };
+    return () => unsubscribe?.();
   }, [ref]);
 
   // Toolbar pub/sub: reload/home for everyone; back/forward/storage only on the

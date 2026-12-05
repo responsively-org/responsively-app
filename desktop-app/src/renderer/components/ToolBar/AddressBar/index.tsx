@@ -67,25 +67,22 @@ const AddressBar = () => {
   );
 
   useEffect(() => {
-    window.electron.ipcRenderer.on<PermissionRequestArg>(
-      IPC_MAIN_CHANNELS.PERMISSION_REQUEST,
-      (args) => {
-        setPermissionRequest(args);
-      }
-    );
+    const unsubscribers = [
+      window.electron.ipcRenderer.on<PermissionRequestArg>(
+        IPC_MAIN_CHANNELS.PERMISSION_REQUEST,
+        (args) => {
+          setPermissionRequest(args);
+        }
+      ),
+      window.electron.ipcRenderer.on<AuthRequestArgs>(IPC_MAIN_CHANNELS.AUTH_REQUEST, (args) => {
+        setAuthRequest(args);
+      }),
+      window.electron.ipcRenderer.on<OpenUrlArgs>(IPC_MAIN_CHANNELS.OPEN_URL, (args) => {
+        dispatchAddress(args.url);
+      }),
+    ];
 
-    window.electron.ipcRenderer.on<AuthRequestArgs>(IPC_MAIN_CHANNELS.AUTH_REQUEST, (args) => {
-      setAuthRequest(args);
-    });
-    window.electron.ipcRenderer.on<OpenUrlArgs>(IPC_MAIN_CHANNELS.OPEN_URL, (args) => {
-      dispatchAddress(args.url);
-    });
-
-    return () => {
-      window.electron.ipcRenderer.removeAllListeners(IPC_MAIN_CHANNELS.PERMISSION_REQUEST);
-      window.electron.ipcRenderer.removeAllListeners(IPC_MAIN_CHANNELS.AUTH_REQUEST);
-      window.electron.ipcRenderer.removeAllListeners(IPC_MAIN_CHANNELS.OPEN_URL);
-    };
+    return () => unsubscribers.forEach((unsubscribe) => unsubscribe?.());
   }, [dispatchAddress]);
 
   const permissionReqClickHandler = (allow: boolean) => {

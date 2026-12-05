@@ -176,3 +176,33 @@ describe('event mirroring navigation isolation', () => {
     );
   });
 });
+
+describe('menu reload IPC listener', () => {
+  afterEach(cleanup);
+
+  it('unsubscribes its own reload listener on unmount', () => {
+    const unsubscribe = vi.fn();
+    vi.mocked(window.electron.ipcRenderer.on).mockReturnValue(unsubscribe);
+    const webview = {
+      getURL: vi.fn().mockReturnValue('https://example.com/'),
+      getWebContentsId: vi.fn().mockReturnValue(7),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      reload: vi.fn(),
+    };
+    const {unmount} = renderHook(() =>
+      useDeviceNavigation({
+        ref: {current: webview as unknown as Electron.WebviewTag},
+        isPrimary: false,
+        webviewReady: true,
+        address: 'https://example.com/',
+        deviceId: 'phone',
+      })
+    );
+    expect(window.electron.ipcRenderer.on).toHaveBeenCalledWith('reload', expect.any(Function));
+
+    unmount();
+
+    expect(unsubscribe).toHaveBeenCalledOnce();
+  });
+});
