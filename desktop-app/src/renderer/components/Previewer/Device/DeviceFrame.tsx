@@ -219,7 +219,7 @@ const DeviceFrame = ({
   return (
     <div
       className={cx('group relative h-fit', {
-        'w-52': isRestrictedMinimumDeviceSize,
+        'min-w-52': isRestrictedMinimumDeviceSize,
       })}
     >
       {/* The label row is also the canvas drag handle, so it stays in the
