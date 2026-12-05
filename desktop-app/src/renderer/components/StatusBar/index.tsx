@@ -151,7 +151,7 @@ const StatusBar = () => {
           data-testid="zoom-level"
           className="w-11 text-center font-mono text-xs font-medium text-fg"
         >
-          {Math.ceil((isCanvas ? canvasZoom : zoomfactor) * 100)}%
+          {Math.round((isCanvas ? canvasZoom : zoomfactor) * 100)}%
         </span>
         <button
           type="button"
