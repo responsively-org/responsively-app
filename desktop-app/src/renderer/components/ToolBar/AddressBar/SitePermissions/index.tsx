@@ -172,14 +172,12 @@ const SitePermissionsDropdown = ({
       }
     };
 
-    window.electron.ipcRenderer.on(IPC_MAIN_CHANNELS.PERMISSION_UPDATED, handlePermissionUpdate);
+    const unsubscribe = window.electron.ipcRenderer.on(
+      IPC_MAIN_CHANNELS.PERMISSION_UPDATED,
+      handlePermissionUpdate
+    );
 
-    return () => {
-      window.electron.ipcRenderer.removeListener(
-        IPC_MAIN_CHANNELS.PERMISSION_UPDATED,
-        handlePermissionUpdate
-      );
-    };
+    return () => unsubscribe?.();
   }, [origin]);
 
   const handlePermissionToggle = async (type: string, state: string) => {

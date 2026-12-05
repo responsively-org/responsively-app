@@ -27,16 +27,11 @@ export const AboutDialog = () => {
       setShow(true);
       setArgs(arg);
     };
-    window.electron.ipcRenderer.on<AboutDialogArgs>(
+    const unsubscribe = window.electron.ipcRenderer.on<AboutDialogArgs>(
       IPC_MAIN_CHANNELS.OPEN_ABOUT_DIALOG,
       onOpenAboutDialog
     );
-    return () => {
-      window.electron.ipcRenderer.removeListener(
-        IPC_MAIN_CHANNELS.OPEN_ABOUT_DIALOG,
-        onOpenAboutDialog
-      );
-    };
+    return () => unsubscribe?.();
   }, []);
 
   useEffect(() => {
