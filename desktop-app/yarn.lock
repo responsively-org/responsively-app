@@ -5303,10 +5303,10 @@ electron-updater@^6.8.12:
     semver "~7.7.3"
     tiny-typed-emitter "^2.1.0"
 
-electron@44.11.5:
-  version "44.11.5"
-  resolved "https://registry.yarnpkg.com/electron/-/electron-44.11.5.tgz#e596a1cd8265ab81b802bd34f71f61e8240ad2ff"
-  integrity sha512-FgtBBAgWRyT/k2LbXDvlnHQRtc35sfp4UaWjYvktsh2HWWYSnfA/DnYGEOxQUZXpcp4EELj37x5zSSrh585nwg==
+electron@44.12.0:
+  version "44.12.0"
+  resolved "https://registry.yarnpkg.com/electron/-/electron-44.12.0.tgz#85bb840eb506d42f0edcd2121682bf2a43a71a29"
+  integrity sha512-phTGrXLGfgkEwjuBZNgfVs0a5fdvjktJacvB+dDirGuLJ0V5Q+SV9edrsw4qfH0Xt+S3jd+IA+UHIuCs8VvSjQ==
   dependencies:
     "@electron-internal/extract-zip" "^1.0.1"
     "@electron/get" "^5.0.0"
