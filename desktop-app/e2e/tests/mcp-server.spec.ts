@@ -820,46 +820,54 @@ test.describe('MCP server', () => {
     electronApp,
     testServerUrl,
   }) => {
-    await callTool(client, 'navigate', {url: `${testServerUrl}/mcp-scroll.html`});
-    for (const target of [
-      {selector: '#footer'},
-      {text: '  PRICING   plans  ', exact: true},
-      {selector: '#nested-target'},
-    ]) {
-      const {content, isError} = await callTool(client, 'scroll_to', {device: 'iPad', ...target});
-      expect(isError).toBe(false);
-      const result = firstTextJson(content);
-      expect(result.deviceName).toBe('iPad');
-      expect(result.matchedElement.selector).toBe(target.selector ?? '#pricing');
-      expect(result.matchedElement.rect.y).toBeGreaterThanOrEqual(0);
-      expect(result.matchedElement.rect.y).toBeLessThan(result.viewport.height);
-      expect(result.scroll.y).toBeGreaterThan(0);
+    // Isolate the previews: mirrored scrolls from the iPad steps would otherwise
+    // keep nudging the iPhone after the reset (proportional, rAF-coalesced).
+    expect((await callTool(client, 'set_mirroring', {enabled: false})).isError).toBe(false);
+    try {
+      await callTool(client, 'navigate', {url: `${testServerUrl}/mcp-scroll.html`});
+      for (const target of [
+        {selector: '#footer'},
+        {text: '  PRICING   plans  ', exact: true},
+        {selector: '#nested-target'},
+      ]) {
+        const {content, isError} = await callTool(client, 'scroll_to', {device: 'iPad', ...target});
+        expect(isError).toBe(false);
+        const result = firstTextJson(content);
+        expect(result.deviceName).toBe('iPad');
+        expect(result.matchedElement.selector).toBe(target.selector ?? '#pricing');
+        expect(result.matchedElement.rect.y).toBeGreaterThanOrEqual(0);
+        expect(result.matchedElement.rect.y).toBeLessThan(result.viewport.height);
+        expect(result.scroll.y).toBeGreaterThan(0);
+      }
+      const nestedState = await electronApp.evaluate(async ({webContents}) => {
+        const preview = webContents
+          .getAllWebContents()
+          .find(
+            (wc) =>
+              wc.getType() === 'webview' &&
+              wc.getURL().includes('mcp-scroll.html') &&
+              wc.getUserAgent().includes('iPad')
+          );
+        if (!preview) throw new Error('iPad preview not found');
+        return preview.executeJavaScript(`({
+          scrollTop: document.querySelector('#nested').scrollTop,
+          top: document.querySelector('#nested-target').getBoundingClientRect().top,
+          height: innerHeight
+        })`);
+      });
+      expect(nestedState.scrollTop).toBeGreaterThan(0);
+      expect(nestedState.top).toBeGreaterThanOrEqual(0);
+      expect(nestedState.top).toBeLessThan(nestedState.height);
+      const scrolled = await callTool(client, 'scroll_to', {y: 200});
+      expect(scrolled.isError).toBe(false);
+      expect(firstTextJson(scrolled.content).scroll.y).toBeGreaterThan(0);
+      const reset = await callTool(client, 'scroll_to', {x: 0, y: 0});
+      expect(reset.isError).toBe(false);
+      expect(firstTextJson(reset.content).deviceName).toBe('iPhone 12 Pro');
+      expect(firstTextJson(reset.content).scroll).toEqual({x: 0, y: 0});
+    } finally {
+      await restoreDeviceControls(client);
     }
-    const nestedState = await electronApp.evaluate(async ({webContents}) => {
-      const preview = webContents
-        .getAllWebContents()
-        .find(
-          (wc) =>
-            wc.getType() === 'webview' &&
-            wc.getURL().includes('mcp-scroll.html') &&
-            wc.getUserAgent().includes('iPad')
-        );
-      if (!preview) throw new Error('iPad preview not found');
-      return preview.executeJavaScript(`({
-        scrollTop: document.querySelector('#nested').scrollTop,
-        top: document.querySelector('#nested-target').getBoundingClientRect().top,
-        height: innerHeight
-      })`);
-    });
-    expect(nestedState.scrollTop).toBeGreaterThan(0);
-    expect(nestedState.top).toBeGreaterThanOrEqual(0);
-    expect(nestedState.top).toBeLessThan(nestedState.height);
-    const reset = await callTool(client, 'scroll_to', {x: 0, y: 0});
-    expect(reset.isError).toBe(false);
-    expect(firstTextJson(reset.content).deviceName).toBe('iPhone 12 Pro');
-    expect(firstTextJson(reset.content).scroll.x).toBe(0);
-    // Mirrored device coordinates can round to a fractional CSS pixel.
-    expect(firstTextJson(reset.content).scroll.y).toBeLessThanOrEqual(1);
   });
 
   test('scroll_to rejects missing, conflicting, ambiguous, and hidden targets', async ({
