@@ -930,6 +930,24 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "nazarli-shabnam",
+      "name": "Shabnam",
+      "avatar_url": "https://avatars.githubusercontent.com/u/193402395?v=4",
+      "profile": "https://t.me/nazarli_shabnam",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "sloemo01",
+      "name": "Nehal K",
+      "avatar_url": "https://avatars.githubusercontent.com/u/217871463?v=4",
+      "profile": "https://github.com/sloemo01",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "contributorsPerLine": 5,

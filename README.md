@@ -348,6 +348,8 @@ Thanks go to these wonderful people ([emoji key](https://allcontributors.org/doc
     <tr>
       <td align="center" valign="top" width="20%"><a href="http://sayago.dev"><img src="https://avatars.githubusercontent.com/u/67727553?v=4?s=100" width="100px;" alt="Saúl Sáyago"/><br /><sub><b>Saúl Sáyago</b></sub></a><br /><a href="https://github.com/responsively-org/responsively-app/commits?author=sayagodev" title="Code">💻</a></td>
       <td align="center" valign="top" width="20%"><a href="https://github.com/Dailin521"><img src="https://avatars.githubusercontent.com/u/71995555?v=4?s=100" width="100px;" alt="Dailin"/><br /><sub><b>Dailin</b></sub></a><br /><a href="https://github.com/responsively-org/responsively-app/commits?author=Dailin521" title="Code">💻</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://t.me/nazarli_shabnam"><img src="https://avatars.githubusercontent.com/u/193402395?v=4?s=100" width="100px;" alt="Shabnam"/><br /><sub><b>Shabnam</b></sub></a><br /><a href="https://github.com/responsively-org/responsively-app/commits?author=nazarli-shabnam" title="Code">💻</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/sloemo01"><img src="https://avatars.githubusercontent.com/u/217871463?v=4?s=100" width="100px;" alt="Nehal K"/><br /><sub><b>Nehal K</b></sub></a><br /><a href="https://github.com/responsively-org/responsively-app/commits?author=sloemo01" title="Code">💻</a></td>
     </tr>
   </tbody>
 </table>
