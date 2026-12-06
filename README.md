@@ -63,6 +63,16 @@
 
 Please visit the website to learn more about the application - https://responsively.app
 
+## Quick start
+
+1. Start your web app with its usual development command (for example, `npm run dev`) and copy the local URL printed by the dev server.
+2. Open Responsively, paste that URL into the address bar, and load it.
+3. Select the phone, tablet, and desktop profiles you want to compare.
+4. Navigate or interact in one preview to mirror the interaction across the selected devices.
+5. Use the elements inspector to inspect a component, or take a screenshot of one device or all devices.
+
+For example, when checking a responsive navigation menu, open the menu in one preview and compare its layout across all selected profiles before changing the CSS. The same workflow is useful for forms, dialogs, and other interactions that should behave consistently across screen sizes.
+
 ## Download
 
 The application is available for Mac, Windows and Linux platforms. Please <a href="https://responsively.app/download" target="_blank">download it from responsively.app</a>
