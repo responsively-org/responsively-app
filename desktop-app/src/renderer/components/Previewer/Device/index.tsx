@@ -288,7 +288,10 @@ const Device = ({isPrimary, device, setIndividualDevice}: Props) => {
             rulerActive={rulerActive}
             designOverlay={designOverlay}
             resolution={resolution}
-            previewWidth={width * zoomfactor}
+            // Narrow previews keep a 208px minimum frame (min-w-52).
+            previewWidth={
+              isRestrictedMinimumDeviceSize ? Math.max(width * zoomfactor, 208) : width * zoomfactor
+            }
             variant={isCanvasLayout ? 'canvas' : 'grid'}
           />
         )

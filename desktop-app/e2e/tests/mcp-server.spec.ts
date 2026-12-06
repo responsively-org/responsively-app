@@ -450,7 +450,6 @@ test.describe('MCP server', () => {
   });
 
   test('set_device_options saves a hidden focused-layout preview and applies it when shown', async ({
-    app,
     mainWindow,
     electronApp,
     testServerUrl,
@@ -459,8 +458,11 @@ test.describe('MCP server', () => {
     await mainWindow.getByTestId('layout-FLEX').click();
     await callTool(client, 'navigate', {url: `${testServerUrl}/mcp-scroll.html`});
     try {
-      await app.revealDevicePill(1);
-      await mainWindow.locator('button[title="Focus this device"]').nth(1).click();
+      // Scope to the iPad: narrower previews keep this action in "More".
+      await mainWindow
+        .locator('div.group', {has: mainWindow.locator('[data-device-label="iPad"]')})
+        .getByTitle('Focus this device', {exact: true})
+        .click();
       await expect(mainWindow.locator('webview[id="iPhone 12 Pro"]')).toBeHidden();
       await expect(mainWindow.locator('webview[id="iPad"]')).toBeVisible();
       const changed = await callTool(client, 'set_device_options', {
