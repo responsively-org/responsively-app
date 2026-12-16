@@ -948,6 +948,15 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "praneetware",
+      "name": "Praneet Singh",
+      "avatar_url": "https://avatars.githubusercontent.com/u/151533639?v=4",
+      "profile": "https://github.com/praneetware",
+      "contributions": [
+        "doc"
+      ]
     }
   ],
   "contributorsPerLine": 5,
