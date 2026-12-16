@@ -14,7 +14,7 @@ The biggest release since 1.0: a complete redesign, a free-form canvas workspace
 
 ## Under the hood
 
-- Electron 43, React 19, Redux Toolkit 2.
+- Electron 44, React 19, Redux Toolkit 2.
 - Hardened main process: single-instance lock, window-state restore, crash logging.
 - Hardened IPC: webview registry validation, URL validation, and an explicit popup policy.
 - Store persistence moved to listener middleware with pure reducers.
