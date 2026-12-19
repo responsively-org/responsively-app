@@ -12,7 +12,7 @@ let devtoolsView: WebContentsView | undefined;
 // renderer reports when an overlay is open and we detach the view meanwhile.
 let devtoolsBounds: Electron.Rectangle | undefined;
 let overlayOpen = false;
-let devtoolsWebview: Electron.WebContents;
+let devtoolsWebview: Electron.WebContents | undefined;
 let mainWindow: BrowserWindow | undefined;
 const inspectorSessions = new WeakMap<Electron.Debugger, () => void>();
 
@@ -163,6 +163,53 @@ const disableInspector = async (
   return {status: true};
 };
 
+/** Attaches or detaches the devtools view to match the current overlay state. */
+const applyDevtoolsPlacement = () => {
+  if (devtoolsView == null || mainWindow == null || mainWindow.isDestroyed()) {
+    return;
+  }
+  try {
+    const isAttached = mainWindow.contentView.children.includes(devtoolsView);
+    if (overlayOpen) {
+      if (isAttached) {
+        mainWindow.contentView.removeChildView(devtoolsView);
+      }
+      return;
+    }
+    if (!isAttached) {
+      mainWindow.contentView.addChildView(devtoolsView);
+    }
+    if (devtoolsBounds !== undefined) {
+      devtoolsView.setBounds(devtoolsBounds);
+    }
+  } catch (err) {
+    log.error('Error placing devtools', err);
+  }
+};
+
+const teardownDevtools = ({preserveBounds = false} = {}) => {
+  if (devtoolsWebview != null && !devtoolsWebview.isDestroyed()) {
+    devtoolsWebview.closeDevTools();
+  }
+  devtoolsWebview = undefined;
+  if (devtoolsView != null) {
+    if (
+      mainWindow != null &&
+      !mainWindow.isDestroyed() &&
+      mainWindow.contentView.children.includes(devtoolsView)
+    ) {
+      mainWindow.contentView.removeChildView(devtoolsView);
+    }
+    if (!devtoolsView.webContents.isDestroyed()) {
+      devtoolsView.webContents.close();
+    }
+    devtoolsView = undefined;
+  }
+  if (!preserveBounds) {
+    devtoolsBounds = undefined;
+  }
+};
+
 const openDevtools = async (_: any, arg: OpenDevtoolsArgs): Promise<OpenDevtoolsResult> => {
   const {webviewId, dockPosition} = arg;
   if (!isRegisteredWebview(webviewId)) {
@@ -172,16 +219,34 @@ const openDevtools = async (_: any, arg: OpenDevtoolsArgs): Promise<OpenDevtools
   if (mainWindow == null || optionalWebview === undefined) {
     return {status: false};
   }
-  devtoolsWebview = optionalWebview;
   if (dockPosition === DOCK_POSITION.UNDOCKED) {
+    if (devtoolsView != null) {
+      teardownDevtools();
+    }
+    devtoolsWebview = optionalWebview;
     devtoolsWebview.openDevTools({mode: 'detach'});
     return {status: true};
   }
-  devtoolsView = new WebContentsView();
-  devtoolsWebview.setDevToolsWebContents(devtoolsView.webContents);
+  // Tear down any previous docked view before creating a new one so the old
+  // WebContentsView is never orphaned on screen. Preserve existing bounds so a
+  // replacement opened while DevtoolsResizer is already mounted attaches in place.
+  teardownDevtools({preserveBounds: true});
+  if (optionalWebview.isDevToolsOpened()) {
+    optionalWebview.closeDevTools();
+  }
+  devtoolsWebview = optionalWebview;
+  const view = new WebContentsView();
+  devtoolsView = view;
+  devtoolsWebview.setDevToolsWebContents(view.webContents);
   devtoolsWebview.openDevTools();
+  if (arg.bounds !== undefined) {
+    devtoolsBounds = arg.bounds;
+  }
+  if (devtoolsBounds !== undefined) {
+    applyDevtoolsPlacement();
+  }
 
-  devtoolsView.webContents
+  view.webContents
     .executeJavaScript(
       `
       (async function () {
@@ -210,30 +275,6 @@ const openDevtools = async (_: any, arg: OpenDevtoolsArgs): Promise<OpenDevtools
   return {status: true};
 };
 
-/** Attaches or detaches the devtools view to match the current overlay state. */
-const applyDevtoolsPlacement = () => {
-  if (devtoolsView == null || mainWindow == null) {
-    return;
-  }
-  try {
-    const isAttached = mainWindow.contentView.children.includes(devtoolsView);
-    if (overlayOpen) {
-      if (isAttached) {
-        mainWindow.contentView.removeChildView(devtoolsView);
-      }
-      return;
-    }
-    if (!isAttached) {
-      mainWindow.contentView.addChildView(devtoolsView);
-    }
-    if (devtoolsBounds !== undefined) {
-      devtoolsView.setBounds(devtoolsBounds);
-    }
-  } catch (err) {
-    log.error('Error placing devtools', err);
-  }
-};
-
 const resizeDevtools = async (_: any, arg: ResizeDevtoolsArgs) => {
   devtoolsBounds = arg.bounds;
   applyDevtoolsPlacement();
@@ -245,20 +286,12 @@ const setOverlayOpen = async (_: any, arg: {isOpen: boolean}) => {
 };
 
 const closeDevTools = async () => {
-  if (devtoolsWebview == null) {
-    return;
-  }
-  devtoolsWebview.closeDevTools();
-  if (devtoolsView == null) {
-    return;
-  }
-  mainWindow?.contentView.removeChildView(devtoolsView);
-  devtoolsView.webContents.close();
-  devtoolsView = undefined;
-  devtoolsBounds = undefined;
+  teardownDevtools();
 };
 
 export const initDevtoolsHandlers = (_mainWindow: BrowserWindow | undefined) => {
+  teardownDevtools();
+  overlayOpen = false;
   mainWindow = _mainWindow;
 
   ipcMain.removeHandler(IPC_MAIN_CHANNELS.OPEN_DEVTOOLS);
