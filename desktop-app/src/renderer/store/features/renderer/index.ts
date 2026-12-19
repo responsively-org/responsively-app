@@ -85,6 +85,12 @@ export const rendererSlice = createSlice({
       state,
       {payload}: PayloadAction<{url: string; deviceId: string; mirroringEnabled: boolean}>
     ) => {
+      // Same-URL device events (e.g. history.replaceState saving scroll state
+      // right before a pushState) must not bump addressRevision and force
+      // previews back to the old URL.
+      if (payload.url === state.address) {
+        return;
+      }
       state.address = payload.url;
       state.addressSource = {
         deviceId: payload.deviceId,

@@ -65,8 +65,9 @@ const useDeviceNavigation = ({
     }
     if (
       addressSource !== null &&
-      addressSource.deviceId !== deviceId &&
-      (!addressSource.mirroringEnabled || !mirroringEnabledRef.current)
+      (addressSource.deviceId === deviceId ||
+        !addressSource.mirroringEnabled ||
+        !mirroringEnabledRef.current)
     ) {
       return;
     }
