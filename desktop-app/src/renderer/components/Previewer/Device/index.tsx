@@ -31,6 +31,7 @@ import {selectDarkMode, selectIsPresenting} from '../../../store/features/ui';
 import useKeyboardShortcut, {
   SHORTCUT_CHANNEL,
 } from '../../KeyboardShortcutsManager/useKeyboardShortcut';
+import {triggerMouseNavigation} from '../../KeyboardShortcutsManager/useMousetrapEmitter';
 import {DefaultGuide} from '../Guides';
 import {emitPinch} from '../pinch';
 import DeviceFrame from './DeviceFrame';
@@ -225,6 +226,9 @@ const Device = ({isPrimary, device, setIndividualDevice}: Props) => {
           default:
             console.log('Unhandled context menu command', command);
         }
+      }
+      if (e.channel === 'mouse-navigation') {
+        triggerMouseNavigation(e.args[0]);
       }
     };
     webview.addEventListener('ipc-message', ipcMessageHandler);

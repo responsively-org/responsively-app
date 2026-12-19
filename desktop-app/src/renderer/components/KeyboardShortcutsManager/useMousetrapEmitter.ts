@@ -1,9 +1,50 @@
 import {useEffect} from 'react';
 import Mousetrap from 'mousetrap';
+import {matchMouseNavigationButton} from 'common/shortcuts';
 import PubSub from 'renderer/lib/pubsub';
-import {ShortcutChannel} from './constants';
+import {SHORTCUT_CHANNEL, ShortcutChannel} from './constants';
 
 export const keyboardShortcutsPubsub = new PubSub();
+
+type NavigationSource = 'mouse' | 'ipc' | 'keyboard';
+
+// Clicking a mouse side button on Windows/Linux can produce both a DOM mouseup
+// (button 3/4) and a BrowserWindow `app-command` for the same physical click.
+// Deduplicate cross-source triggers arriving within this window so each click
+// moves history by strictly one step.
+const CROSS_SOURCE_DEDUP_MS = 100;
+let lastNavigation: {channel: ShortcutChannel; source: NavigationSource; at: number} | null = null;
+
+export const resetNavigationDedupForTests = () => {
+  lastNavigation = null;
+};
+
+export const publishForwardedShortcut = (channel: ShortcutChannel, source: NavigationSource) => {
+  if (channel === SHORTCUT_CHANNEL.BACK || channel === SHORTCUT_CHANNEL.FORWARD) {
+    const now = Date.now();
+    if (
+      lastNavigation !== null &&
+      lastNavigation.channel === channel &&
+      lastNavigation.source !== source &&
+      now - lastNavigation.at < CROSS_SOURCE_DEDUP_MS
+    ) {
+      return;
+    }
+    lastNavigation = {channel, source, at: now};
+  }
+  keyboardShortcutsPubsub.publish(channel).catch((err) => {
+    console.error('Forwarded shortcut failed', err);
+  });
+};
+
+export const triggerMouseNavigation = (button: number): boolean => {
+  const channel = matchMouseNavigationButton(button);
+  if (channel === null) {
+    return false;
+  }
+  publishForwardedShortcut(channel, 'mouse');
+  return true;
+};
 
 // Mousetrap refuses to fire any shortcut while an <input>/<textarea> has
 // focus, which silently disabled every app shortcut whenever the address bar
