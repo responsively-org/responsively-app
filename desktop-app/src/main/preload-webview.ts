@@ -63,6 +63,19 @@ const documentBodyInit = () => {
     });
   });
 
+  // Side mouse buttons (3 = Back, 4 = Forward) land inside the guest webview
+  // and do not bubble to the host window; forward them to the host shell.
+  window.addEventListener(
+    'mouseup',
+    (e) => {
+      if (e.button === 3 || e.button === 4) {
+        e.preventDefault();
+        ipcRenderer.sendToHost('mouse-navigation', e.button);
+      }
+    },
+    true
+  );
+
   window.addEventListener('wheel', (e) => {
     // Pinches (reported as ctrl+wheel) zoom the previews, they don't scroll.
     if (e.ctrlKey) {

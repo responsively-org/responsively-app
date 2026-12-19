@@ -116,6 +116,15 @@ export const matchShortcut = (
   input: ShortcutInput,
   platform: NodeJS.Platform
 ): ShortcutChannel | null => {
+  if (!input.control && !input.meta && !input.alt && !input.shift) {
+    if (input.code === 'BrowserBack') {
+      return SHORTCUT_CHANNEL.BACK;
+    }
+    if (input.code === 'BrowserForward') {
+      return SHORTCUT_CHANNEL.FORWARD;
+    }
+  }
+
   const modPressed = platform === 'darwin' ? input.meta : input.control;
 
   for (const [channel, combos] of Object.entries(SHORTCUT_KEYS)) {
@@ -132,4 +141,34 @@ export const matchShortcut = (
     }
   }
   return null;
+};
+
+/**
+ * Maps an Electron BrowserWindow `app-command` (such as mouse Back/Forward
+ * buttons on Windows and Linux) to the matching navigation shortcut channel.
+ */
+export const matchAppCommand = (command: string): ShortcutChannel | null => {
+  switch (command) {
+    case 'browser-backward':
+      return SHORTCUT_CHANNEL.BACK;
+    case 'browser-forward':
+      return SHORTCUT_CHANNEL.FORWARD;
+    default:
+      return null;
+  }
+};
+
+/**
+ * Maps a DOM MouseEvent.button for side navigation buttons (3 = Back,
+ * 4 = Forward) to the matching navigation shortcut channel.
+ */
+export const matchMouseNavigationButton = (button: number): ShortcutChannel | null => {
+  switch (button) {
+    case 3:
+      return SHORTCUT_CHANNEL.BACK;
+    case 4:
+      return SHORTCUT_CHANNEL.FORWARD;
+    default:
+      return null;
+  }
 };
