@@ -54,14 +54,14 @@ const SuggestionList = ({match, onEnter}: Props) => {
   }, [keyDownHandler]);
 
   return (
-    <div className="absolute z-20 flex w-full flex-col items-start rounded-b-lg bg-white pb-2  shadow-lg dark:bg-slate-900">
+    <div className="absolute z-20 flex w-full flex-col items-start rounded-b-lg bg-white pb-2 shadow-lg dark:bg-slate-900">
       {suggestions.map(({title, url}, idx) => (
         <button
           onClickCapture={() => {
             onEnter(url);
           }}
           className={cx(
-            'pointer-events-auto flex w-full items-center gap-2 py-1 pl-2 pr-8 hover:bg-slate-200 dark:hover:bg-slate-700',
+            'pointer-events-auto flex w-full items-center gap-2 py-1 pr-8 pl-2 hover:bg-slate-200 dark:hover:bg-slate-700',
             {'bg-slate-200 dark:bg-slate-700': activeIndex === idx}
           )}
           type="button"
