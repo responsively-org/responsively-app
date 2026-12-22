@@ -1,5 +1,6 @@
 import {configureStore} from '@reduxjs/toolkit';
-import {cleanup, fireEvent, render, screen} from '@testing-library/react';
+import {act, cleanup, fireEvent, render, screen} from '@testing-library/react';
+import {IPC_MAIN_CHANNELS} from 'common/constants';
 import {Provider} from 'react-redux';
 import {webViewPubSub} from 'renderer/lib/pubsub';
 import rendererReducer, {setAddress} from 'renderer/store/features/renderer';
@@ -78,5 +79,47 @@ describe('Home navigation', () => {
     fireEvent.click(screen.getByRole('button', {name: 'Home'}));
 
     expect(store.getState().renderer.address).toBe('file:///tmp/home.html');
+  });
+});
+
+describe('Permission prompts', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(cleanup);
+
+  it('asks about a page and its iframe one after the other', () => {
+    vi.mocked(window.electron.store.get).mockReturnValue('https://home.example/');
+    render(
+      <Provider store={configureStore({reducer: {renderer: rendererReducer}})}>
+        <AddressBar />
+      </Provider>
+    );
+    const onRequest = vi
+      .mocked(window.electron.ipcRenderer.on)
+      .mock.calls.find(([channel]) => channel === IPC_MAIN_CHANNELS.PERMISSION_REQUEST)![1];
+    const page = {permission: 'geolocation', requestingOrigin: 'https://page.example'};
+    const iframe = {permission: 'geolocation', requestingOrigin: 'https://iframe.example'};
+
+    act(() => {
+      onRequest(page);
+      onRequest(iframe);
+    });
+
+    expect(screen.getByText(/https:\/\/page\.example requests/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', {name: 'Allow'}));
+    expect(window.electron.ipcRenderer.invoke).toHaveBeenLastCalledWith(
+      IPC_MAIN_CHANNELS.PERMISSION_RESPONSE,
+      {permissionRequest: page, allow: true}
+    );
+
+    expect(screen.getByText(/https:\/\/iframe\.example requests/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', {name: 'Block'}));
+    expect(window.electron.ipcRenderer.invoke).toHaveBeenLastCalledWith(
+      IPC_MAIN_CHANNELS.PERMISSION_RESPONSE,
+      {permissionRequest: iframe, allow: false}
+    );
+    expect(screen.queryByText(/requests permission for/)).not.toBeInTheDocument();
   });
 });

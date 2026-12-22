@@ -38,7 +38,7 @@ import {getSavedWindowState, trackWindowState} from './window-state';
 import electronDebug from 'electron-debug';
 import log, {initCrashHandlers, initLogging} from './logging';
 import {injectHostIntoCsp} from './csp';
-import {isOpenableUrl} from './url-validation';
+import {isBrowserSyncUrl, isOpenableUrl} from './url-validation';
 import {wireWebviewSecurity} from './webview-registry';
 import {getTitleBarOptions} from './titlebar';
 import {initDeviceColorSchemeHandlers} from './device-color-scheme';
@@ -386,7 +386,7 @@ app.on('window-all-closed', () => {
 });
 
 app.on('certificate-error', (event, _, url, __, ___, callback) => {
-  if (url.indexOf(getBrowserSyncHost()) !== -1) {
+  if (isBrowserSyncUrl(url, getBrowserSyncHost())) {
     event.preventDefault();
     return callback(true);
   }

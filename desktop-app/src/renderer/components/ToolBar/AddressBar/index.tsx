@@ -35,7 +35,10 @@ const AddressBar = () => {
   const [deleteStorageLoading, setDeleteStorageLoading] = useState<boolean>(false);
   const [deleteCookiesLoading, setDeleteCookiesLoading] = useState<boolean>(false);
   const [deleteCacheLoading, setDeleteCacheLoading] = useState<boolean>(false);
-  const [permissionRequest, setPermissionRequest] = useState<PermissionRequestArg | null>(null);
+  // A page and its iframes can each have a request pending. The main process
+  // sends each one only once, so they wait their turn rather than overwrite.
+  const [permissionRequests, setPermissionRequests] = useState<PermissionRequestArg[]>([]);
+  const permissionRequest: PermissionRequestArg | undefined = permissionRequests[0];
   const [authRequest, setAuthRequest] = useState<AuthRequestArgs | null>(null);
   const [showSitePermissions, setShowSitePermissions] = useState(false);
   const address = useSelector(selectAddress);
@@ -71,7 +74,7 @@ const AddressBar = () => {
       window.electron.ipcRenderer.on<PermissionRequestArg>(
         IPC_MAIN_CHANNELS.PERMISSION_REQUEST,
         (args) => {
-          setPermissionRequest(args);
+          setPermissionRequests((pending) => [...pending, args]);
         }
       ),
       window.electron.ipcRenderer.on<AuthRequestArgs>(IPC_MAIN_CHANNELS.AUTH_REQUEST, (args) => {
@@ -93,7 +96,7 @@ const AddressBar = () => {
       permissionRequest,
       allow,
     });
-    setPermissionRequest(null);
+    setPermissionRequests((pending) => pending.slice(1));
   };
 
   const handleKeyDown: KeyboardEventHandler<HTMLInputElement> = (
