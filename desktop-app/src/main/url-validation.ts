@@ -14,3 +14,20 @@ export const isOpenableUrl = (arg?: string): boolean => {
     return false;
   }
 };
+
+const BROWSER_SYNC_PROTOCOLS = ['https:', 'wss:'];
+
+/**
+ * Whether a URL points at the local BrowserSync server, whose self-signed
+ * certificate is accepted. The host has to match exactly: the URL comes from
+ * page content, so its path, query, fragment and userinfo prove nothing.
+ * `wss:` is the BrowserSync socket, which raises its own certificate error.
+ */
+export const isBrowserSyncUrl = (url: string, browserSyncHost: string): boolean => {
+  try {
+    const {protocol, host} = new URL(url);
+    return BROWSER_SYNC_PROTOCOLS.includes(protocol) && host === browserSyncHost;
+  } catch {
+    return false;
+  }
+};

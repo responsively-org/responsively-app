@@ -2,6 +2,7 @@ import {BrowserWindow, session, ipcMain} from 'electron';
 import PermissionsManager, {PERMISSION_STATE} from './PermissionsManager';
 import {IPC_MAIN_CHANNELS} from '../../common/constants';
 import store from '../../store';
+import {getRequestingOrigin} from './requesting-origin';
 
 // Wired once per process; the getter keeps permission prompts working across
 // macOS window close/recreate.
@@ -9,13 +10,16 @@ export const WebPermissionHandlers = (getMainWindow: () => BrowserWindow | null)
   const permissionsManager = new PermissionsManager(getMainWindow);
   return {
     init: () => {
-      session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
-        permissionsManager.requestPermission(
-          new URL(webContents.getURL()).origin,
-          permission,
-          callback
-        );
-      });
+      session.defaultSession.setPermissionRequestHandler(
+        (_webContents, permission, callback, details) => {
+          const origin = getRequestingOrigin(details);
+          if (origin === null) {
+            callback(false);
+            return;
+          }
+          permissionsManager.requestPermission(origin, permission, callback);
+        }
+      );
 
       session.defaultSession.setPermissionCheckHandler(
         (_webContents, permission, requestingOrigin) => {

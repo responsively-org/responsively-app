@@ -117,6 +117,22 @@ test.describe('Allow Insecure SSL', () => {
     expect(content).not.toContain('Secure Page Loaded');
   });
 
+  test('mentioning the BrowserSync host in a URL does not bypass the check', async ({
+    app,
+    selfSignedUrl,
+  }) => {
+    const browserSyncPort = await app.electronApp.evaluate(({ipcMain}) => {
+      const event = {returnValue: 0};
+      ipcMain.emit('get-browser-sync-port', event);
+      return event.returnValue;
+    });
+    expect(browserSyncPort).toBeGreaterThan(0);
+
+    await app.navigateTo(`${selfSignedUrl}/?next=localhost:${browserSyncPort}`, {timeout: 5000});
+
+    expect(await getWebviewText(app)).not.toContain('Secure Page Loaded');
+  });
+
   test('Allow Insecure SSL toggle in site tools updates the store', async ({app}) => {
     await app.dismissModals();
 
