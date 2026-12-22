@@ -22,7 +22,7 @@ const ColorSchemeToggle = () => {
       title="Device theme color toggle"
     >
       <Icon icon={isDarkColorScheme ? 'carbon:moon' : 'carbon:sun'} fontSize={15} />
-      <span className="hidden 2xl:inline">Scheme</span>
+      <span className="hidden xl:inline">Scheme</span>
     </ToolbarAction>
   );
 };

@@ -95,27 +95,33 @@ const ToolBar = () => {
     }
 
     dispatch(setIsCapturingScreenshot(true));
-    const webViews: NodeListOf<Electron.WebviewTag> = document.querySelectorAll('webView');
-    const devices = activeSuite.devices.map((d) => getDevicesMap()[d]);
-    const screens: Array<Promise<ScreenshotResult>> = [];
-    for (const webview of Array.from(webViews)) {
-      const device = devices.find((d) => d.name === webview.id);
-      if (device != null) {
-        screens.push(
-          window.electron.ipcRenderer.invoke<ScreenshotArgs, ScreenshotResult>(
-            IPC_MAIN_CHANNELS.SCREENSHOT,
-            {
-              webContentsId: webview.getWebContentsId(),
-              device,
-            }
-          )
-        );
+    // The progress modal can't be dismissed by hand, so it has to close even
+    // when a capture fails.
+    try {
+      const webViews: NodeListOf<Electron.WebviewTag> = document.querySelectorAll('webView');
+      const devices = activeSuite.devices.map((d) => getDevicesMap()[d]);
+      const screens: Array<Promise<ScreenshotResult>> = [];
+      for (const webview of Array.from(webViews)) {
+        const device = devices.find((d) => d.name === webview.id);
+        if (device != null) {
+          screens.push(
+            window.electron.ipcRenderer.invoke<ScreenshotArgs, ScreenshotResult>(
+              IPC_MAIN_CHANNELS.SCREENSHOT,
+              {
+                webContentsId: webview.getWebContentsId(),
+                device,
+              }
+            )
+          );
+        }
       }
+      await Promise.all(screens);
+      playShutter();
+    } catch (err) {
+      console.error('Quick capture failed', err);
+    } finally {
+      dispatch(setIsCapturingScreenshot(false));
     }
-    await Promise.all(screens);
-
-    dispatch(setIsCapturingScreenshot(false));
-    playShutter();
   };
 
   const handleClose = () => {
@@ -145,7 +151,7 @@ const ToolBar = () => {
             icon={rotateDevices ? 'mdi:phone-rotate-portrait' : 'mdi:phone-rotate-landscape'}
             fontSize={16}
           />
-          <span className="hidden 2xl:inline">Rotate</span>
+          <span className="hidden xl:inline">Rotate</span>
         </ToolbarAction>
         <ToolbarAction
           onClick={() => dispatch(setIsInspecting(!isInspecting))}
@@ -153,7 +159,7 @@ const ToolBar = () => {
           title="Inspect Elements"
         >
           <Icon icon="lucide:inspect" fontSize={15} />
-          <span className="hidden 2xl:inline">Inspect</span>
+          <span className="hidden xl:inline">Inspect</span>
         </ToolbarAction>
         <ToolbarAction
           onClick={screenshotCaptureHandler}
@@ -161,7 +167,7 @@ const ToolBar = () => {
           title="Screenshot All WebViews"
         >
           <Icon icon="lucide:camera" fontSize={15} />
-          <span className="hidden 2xl:inline">Capture</span>
+          <span className="hidden xl:inline">Capture</span>
         </ToolbarAction>
         <IconButton
           onClick={quickCaptureHandler}
