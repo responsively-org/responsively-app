@@ -1,15 +1,17 @@
-import {IPC_MAIN_CHANNELS} from 'common/constants';
+import {CAPTURE_MODES, CaptureMode, IPC_MAIN_CHANNELS} from 'common/constants';
 import {useDispatch, useSelector} from 'react-redux';
 import {
+  selectCaptureMode,
   selectIsCapturingScreenshot,
   selectIsInspecting,
   selectRotate,
+  setCaptureMode,
   setIsCapturingScreenshot,
   setIsInspecting,
   setRotate,
 } from 'renderer/store/features/renderer';
 import {Icon} from '@iconify/react';
-import {ScreenshotAllArgs} from 'main/screenshot';
+import {ScreenshotArgs, ScreenshotAllArgs, ScreenshotResult} from 'main/screenshot';
 import {selectActiveSuite} from 'renderer/store/features/device-manager';
 import {getDevicesMap} from 'common/deviceList';
 import {
@@ -21,6 +23,7 @@ import {APP_VIEWS, setAppView} from 'renderer/store/features/ui';
 import NavigationControls from './NavigationControls';
 import Menu from './Menu';
 import AddressBar from './AddressBar';
+import {CaptureButton} from './CaptureButton';
 import {IconButton, ToolbarAction, ToolbarDivider, ToolbarGroup} from './primitives';
 import ColorSchemeToggle from './ColorSchemeToggle';
 import ModalLoader from '../ModalLoader';
@@ -35,6 +38,7 @@ const ToolBar = () => {
   const rotateDevices = useSelector(selectRotate);
   const isInspecting = useSelector(selectIsInspecting);
   const isCapturingScreenshot = useSelector(selectIsCapturingScreenshot);
+  const captureMode = useSelector(selectCaptureMode);
   const activeSuite = useSelector(selectActiveSuite);
   const dispatch = useDispatch();
   const playShutter = useShutterSound();
@@ -86,6 +90,52 @@ const ToolBar = () => {
     playShutter();
   };
 
+  // Viewport-only capture: unlike Capture (which resizes every webview to the
+  // full page height first), this leaves the previews untouched so each shot
+  // is just the visible first fold.
+  const quickCaptureHandler = async () => {
+    if (isCapturingScreenshot) {
+      return;
+    }
+
+    dispatch(setIsCapturingScreenshot(true));
+    // The progress modal can't be dismissed by hand, so it has to close even
+    // when a capture fails.
+    try {
+      const webViews: NodeListOf<Electron.WebviewTag> = document.querySelectorAll('webView');
+      const devices = activeSuite.devices.map((d) => getDevicesMap()[d]);
+      const screens: Array<Promise<ScreenshotResult>> = [];
+      for (const webview of Array.from(webViews)) {
+        const device = devices.find((d) => d.name === webview.id);
+        if (device != null) {
+          screens.push(
+            window.electron.ipcRenderer.invoke<ScreenshotArgs, ScreenshotResult>(
+              IPC_MAIN_CHANNELS.SCREENSHOT,
+              {
+                webContentsId: webview.getWebContentsId(),
+                device,
+              }
+            )
+          );
+        }
+      }
+      await Promise.all(screens);
+      playShutter();
+    } catch (err) {
+      console.error('Quick capture failed', err);
+    } finally {
+      dispatch(setIsCapturingScreenshot(false));
+    }
+  };
+
+  const runCapture = (mode: CaptureMode) =>
+    mode === CAPTURE_MODES.VISIBLE ? quickCaptureHandler() : screenshotCaptureHandler();
+
+  const handleCaptureSelect = (mode: CaptureMode) => {
+    dispatch(setCaptureMode(mode));
+    runCapture(mode);
+  };
+
   const handleClose = () => {
     // Do nothing. Prevent Dialog from closing.
   };
@@ -96,6 +146,7 @@ const ToolBar = () => {
 
   useKeyboardShortcut(SHORTCUT_CHANNEL.ROTATE_ALL, handleRotate);
   useKeyboardShortcut(SHORTCUT_CHANNEL.SCREENSHOT_ALL, screenshotCaptureHandler);
+  useKeyboardShortcut(SHORTCUT_CHANNEL.QUICK_CAPTURE_ALL, quickCaptureHandler);
   useKeyboardShortcut(SHORTCUT_CHANNEL.INSPECT_ELEMENTS, handleInspectShortcut);
 
   return (
@@ -103,7 +154,7 @@ const ToolBar = () => {
       <NavigationControls />
       {/* Fill the available space while keeping the address input usable
           when the toolbar gets crowded. */}
-      <div className="min-w-[220px] flex-1">
+      <div className="min-w-[150px] flex-1 xl:min-w-[220px]">
         <AddressBar />
       </div>
       <ToolbarGroup>
@@ -112,7 +163,7 @@ const ToolBar = () => {
             icon={rotateDevices ? 'mdi:phone-rotate-portrait' : 'mdi:phone-rotate-landscape'}
             fontSize={16}
           />
-          Rotate
+          <span className="hidden xl:inline">Rotate</span>
         </ToolbarAction>
         <ToolbarAction
           onClick={() => dispatch(setIsInspecting(!isInspecting))}
@@ -120,16 +171,14 @@ const ToolBar = () => {
           title="Inspect Elements"
         >
           <Icon icon="lucide:inspect" fontSize={15} />
-          Inspect
+          <span className="hidden xl:inline">Inspect</span>
         </ToolbarAction>
-        <ToolbarAction
-          onClick={screenshotCaptureHandler}
-          isActive={isCapturingScreenshot}
-          title="Screenshot All WebViews"
-        >
-          <Icon icon="lucide:camera" fontSize={15} />
-          Capture
-        </ToolbarAction>
+        <CaptureButton
+          mode={captureMode}
+          isCapturing={isCapturingScreenshot}
+          onCapture={() => runCapture(captureMode)}
+          onSelect={handleCaptureSelect}
+        />
         <ColorBlindnessControls />
         <ColorSchemeToggle />
       </ToolbarGroup>

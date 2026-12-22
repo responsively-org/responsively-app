@@ -89,6 +89,59 @@ test.describe('Screenshot Save', () => {
     }
   });
 
+  test('quick capture saves JPEG files to disk and opens folder', async ({
+    app,
+    screenshotDir,
+    testServerUrl,
+  }) => {
+    await app.dismissModals();
+    await app.navigateTo(`${testServerUrl}/test-page.html`, {timeout: 3000});
+
+    await expect(app.firstWebview).toHaveAttribute('src', /test-page\.html/, {
+      timeout: 10_000,
+    });
+    await app.page.waitForTimeout(1000);
+
+    // Clear directory and showItem call log
+    for (const f of getJpegs(screenshotDir)) {
+      fs.unlinkSync(path.join(screenshotDir, f));
+    }
+    await app.clearShowItemCalls();
+
+    const captureButton = app.page.getByTestId('capture-button');
+    const moreOptions = app.page.locator('button[title="More capture options"]');
+    await moreOptions.click();
+    await app.page.locator('button[title="Quick Capture"]').click();
+
+    await expect.poll(() => getJpegs(screenshotDir).length, {timeout: 15_000}).toBeGreaterThan(0);
+
+    const files = getJpegs(screenshotDir);
+    for (const file of files) {
+      expect(fs.statSync(path.join(screenshotDir, file)).size).toBeGreaterThan(0);
+    }
+
+    // Verify shell.showItemInFolder was called for each saved file
+    await expect
+      .poll(async () => (await app.getShowItemCalls()).length, {timeout: 5_000})
+      .toBeGreaterThanOrEqual(files.length);
+
+    // The last picked capture becomes the main button, and survives a reload.
+    const capturing = app.page.getByText('Capturing screen...');
+    await expect(capturing).toHaveCount(0, {timeout: 10_000});
+    await expect(captureButton.locator('button[title="Quick Capture"]')).toBeVisible();
+    await app.page.reload();
+    await expect(captureButton.locator('button[title="Quick Capture"]')).toBeVisible({
+      timeout: 15_000,
+    });
+
+    // Picking the other one swaps them back.
+    await app.dismissModals();
+    await moreOptions.click();
+    await app.page.locator('button[title="Screenshot All WebViews"]').click();
+    await expect(captureButton.locator('button[title="Screenshot All WebViews"]')).toBeVisible();
+    await expect(capturing).toHaveCount(0, {timeout: 15_000});
+  });
+
   test('screenshot filename includes device name and timestamp', async ({
     app,
     screenshotDir,

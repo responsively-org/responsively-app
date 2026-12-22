@@ -1,4 +1,4 @@
-import {PREVIEW_LAYOUTS} from 'common/constants';
+import {CAPTURE_MODES, PREVIEW_LAYOUTS} from 'common/constants';
 import {Device, getDevicesMap} from 'common/deviceList';
 import {DEFAULT_SUITE, PreviewSuites} from './features/device-manager';
 import {sanitizeSuites} from './features/device-manager/utils';
@@ -65,6 +65,7 @@ export const buildPreloadedState = () => {
       isInspecting: undefined,
       layout: store.get('ui.previewLayout') ?? PREVIEW_LAYOUTS.FLEX,
       isCapturingScreenshot: false,
+      captureMode: store.get('renderer.captureMode') ?? CAPTURE_MODES.FULL_PAGE,
       notifications: null,
       canvasZoom: 0.9,
       canvasOptions: {

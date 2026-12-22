@@ -8,6 +8,19 @@ test.describe('Screenshot', () => {
     await expect(screenshotBtn).toBeVisible();
   });
 
+  test('quick capture is offered in the capture dropdown', async ({app}) => {
+    await app.dismissModals();
+
+    const quickCaptureBtn = app.page.locator('button[title="Quick Capture"]');
+    await expect(quickCaptureBtn).toHaveCount(0);
+
+    await app.page.locator('button[title="More capture options"]').click();
+    await expect(quickCaptureBtn).toBeVisible();
+
+    await app.page.keyboard.press('Escape');
+    await expect(quickCaptureBtn).toHaveCount(0);
+  });
+
   test('clicking screenshot button shows the screenshot progress modal', async ({
     app,
     testServerUrl,
