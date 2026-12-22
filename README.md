@@ -352,6 +352,9 @@ Thanks go to these wonderful people ([emoji key](https://allcontributors.org/doc
       <td align="center" valign="top" width="20%"><a href="https://github.com/sloemo01"><img src="https://avatars.githubusercontent.com/u/217871463?v=4&size=100" width="100px" height="100px" alt="Nehal K"/><br /><sub><b>Nehal K</b></sub></a><br /><a href="https://github.com/responsively-org/responsively-app/commits?author=sloemo01" title="Code">💻</a></td>
       <td align="center" valign="top" width="20%"><a href="https://github.com/praneetware"><img src="https://avatars.githubusercontent.com/u/151533639?v=4&size=100" width="100px" height="100px" alt="Praneet Singh"/><br /><sub><b>Praneet Singh</b></sub></a><br /><a href="https://github.com/responsively-org/responsively-app/commits?author=praneetware" title="Documentation">📖</a></td>
     </tr>
+    <tr>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/mutasik"><img src="https://avatars.githubusercontent.com/u/134078380?v=4&size=100" width="100px" height="100px" alt="mutasik"/><br /><sub><b>mutasik</b></sub></a><br /><a href="https://github.com/responsively-org/responsively-app/commits?author=mutasik" title="Code">💻</a></td>
+    </tr>
   </tbody>
 </table>
 
