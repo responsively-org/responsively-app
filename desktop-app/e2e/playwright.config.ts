@@ -30,6 +30,7 @@ const testOrder = [
   'preview-layout.spec.ts',
   'menu-flyout.spec.ts',
   'url-navigation.spec.ts',
+  'site-permissions.spec.ts',
   'popup-policy.spec.ts',
   'title-bar.spec.ts',
   'status-bar.spec.ts',

@@ -12,6 +12,7 @@ import path from 'path';
 import {app, BrowserWindow, session, shell, ipcMain} from 'electron';
 import cli from './cli';
 import {IPC_MAIN_CHANNELS, PROTOCOL} from '../common/constants';
+import type {ShortcutChannel} from '../common/shortcuts';
 import MenuBuilder from './menu';
 import {resolveHtmlPath} from './util';
 import {
@@ -38,9 +39,11 @@ import {getSavedWindowState, trackWindowState} from './window-state';
 import electronDebug from 'electron-debug';
 import log, {initCrashHandlers, initLogging} from './logging';
 import {injectHostIntoCsp} from './csp';
-import {isOpenableUrl} from './url-validation';
+import {isBrowserSyncUrl, isOpenableUrl} from './url-validation';
 import {wireWebviewSecurity} from './webview-registry';
+import {wireAppCommands} from './app-commands';
 import {getTitleBarOptions} from './titlebar';
+import {initDeviceColorSchemeHandlers} from './device-color-scheme';
 
 initLogging();
 initCrashHandlers();
@@ -115,6 +118,7 @@ initWebviewContextMenu();
 initScreenshotHandlers();
 initWebviewStorageManagerHandlers();
 initNativeFunctionHandlers();
+initDeviceColorSchemeHandlers();
 initMcpServer(getMainWindow);
 initHttpBasicAuthHandlers(getMainWindow);
 const webPermissionHandlers = WebPermissionHandlers(getMainWindow);
@@ -278,13 +282,15 @@ const createWindow = async () => {
   }
   trackWindowState(mainWindow);
   initDevtoolsHandlers(mainWindow);
+  const sendShortcut = (channel: ShortcutChannel) => {
+    getMainWindow()?.webContents.send(IPC_MAIN_CHANNELS.SHORTCUT_TRIGGERED, channel);
+  };
   wireWebviewSecurity(mainWindow.webContents, {
     openInPreview: (url) => openUrl(url, getMainWindow()),
     openExternal: (url) => shell.openExternal(url),
-    onShortcut: (channel) => {
-      getMainWindow()?.webContents.send(IPC_MAIN_CHANNELS.SHORTCUT_TRIGGERED, channel);
-    },
+    onShortcut: sendShortcut,
   });
+  wireAppCommands(mainWindow, sendShortcut);
 
   mainWindow.loadURL(
     `${resolveHtmlPath('index.html')}${urlToOpen ? `?urlToOpen=${encodeURI(urlToOpen)}` : ''}`
@@ -384,7 +390,7 @@ app.on('window-all-closed', () => {
 });
 
 app.on('certificate-error', (event, _, url, __, ___, callback) => {
-  if (url.indexOf(getBrowserSyncHost()) !== -1) {
+  if (isBrowserSyncUrl(url, getBrowserSyncHost())) {
     event.preventDefault();
     return callback(true);
   }

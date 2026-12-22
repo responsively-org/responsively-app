@@ -1,5 +1,12 @@
 import {describe, expect, it} from 'vitest';
-import {matchShortcut, parseCombo, SHORTCUT_CHANNEL, ShortcutInput} from './shortcuts';
+import {
+  matchAppCommand,
+  matchMouseNavigationButton,
+  matchShortcut,
+  parseCombo,
+  SHORTCUT_CHANNEL,
+  ShortcutInput,
+} from './shortcuts';
 
 const press = (overrides: Partial<ShortcutInput> & {code: string}): ShortcutInput => ({
   control: false,
@@ -88,5 +95,39 @@ describe('matchShortcut', () => {
     for (const code of ['KeyC', 'KeyV', 'KeyX', 'KeyZ', 'KeyA']) {
       expect(matchShortcut(press({code, meta: true}), 'darwin')).toBeNull();
     }
+  });
+});
+
+describe('matchAppCommand', () => {
+  it('maps browser back and forward app commands to navigation shortcuts', () => {
+    expect(matchAppCommand('browser-backward')).toBe(SHORTCUT_CHANNEL.BACK);
+    expect(matchAppCommand('browser-forward')).toBe(SHORTCUT_CHANNEL.FORWARD);
+  });
+
+  it('ignores unrelated app commands', () => {
+    expect(matchAppCommand('media-play-pause')).toBeNull();
+    expect(matchAppCommand('browser-home')).toBeNull();
+    expect(matchAppCommand('')).toBeNull();
+  });
+});
+
+describe('matchMouseNavigationButton', () => {
+  it('maps side mouse buttons 3 and 4 to back and forward shortcuts', () => {
+    expect(matchMouseNavigationButton(3)).toBe(SHORTCUT_CHANNEL.BACK);
+    expect(matchMouseNavigationButton(4)).toBe(SHORTCUT_CHANNEL.FORWARD);
+  });
+
+  it('ignores primary, middle, right and unknown mouse buttons', () => {
+    for (const button of [0, 1, 2, 5, -1]) {
+      expect(matchMouseNavigationButton(button)).toBeNull();
+    }
+  });
+});
+
+describe('hardware BrowserBack / BrowserForward keys', () => {
+  it('matches unmodified BrowserBack and BrowserForward key codes', () => {
+    expect(matchShortcut(press({code: 'BrowserBack'}), 'win32')).toBe(SHORTCUT_CHANNEL.BACK);
+    expect(matchShortcut(press({code: 'BrowserForward'}), 'win32')).toBe(SHORTCUT_CHANNEL.FORWARD);
+    expect(matchShortcut(press({code: 'BrowserBack', control: true}), 'win32')).toBeNull();
   });
 });

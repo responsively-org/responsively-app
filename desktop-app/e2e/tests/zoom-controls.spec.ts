@@ -153,8 +153,8 @@ test.describe('Zoom Controls', () => {
     const displayedPercent = parseInt(displayedText, 10);
 
     // data-scale-factor * 100 should equal the displayed percentage
-    // Math.ceil is used in the component: Math.ceil(zoomfactor * 100)
-    expect(Math.ceil(dataScale * 100)).toBe(displayedPercent);
+    // The status bar rounds: Math.round(zoomfactor * 100)
+    expect(Math.round(dataScale * 100)).toBe(displayedPercent);
   });
 
   test('zoom in then zoom out returns to the original scale', async ({app}) => {

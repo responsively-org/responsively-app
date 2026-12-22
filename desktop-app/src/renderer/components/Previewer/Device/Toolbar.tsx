@@ -1,10 +1,15 @@
 import {Icon} from '@iconify/react';
 import cx from 'classnames';
-import {useRef, useState} from 'react';
-import {useDispatch} from 'react-redux';
+import {useRef} from 'react';
+import {useDispatch, useSelector} from 'react-redux';
 import {Device} from 'common/deviceList';
 import Popover from 'renderer/components/Popover';
 import {useDeviceScreenshot} from 'renderer/hooks/useScreenshot';
+import type {RootState} from 'renderer/store';
+import {
+  selectEventMirroringEnabled,
+  setEventMirroring,
+} from 'renderer/store/features/event-mirroring';
 import {
   overlayModeOf,
   setOverlayImage,
@@ -33,10 +38,10 @@ interface Props {
   isDeviceRotationEnabled: boolean;
   designOverlay: DesignOverlayState | undefined;
   resolution: ViewResolution;
-  /** Available width for wrapping grid actions without widening the preview. */
+  /** Width the grid toolbar may use; actions that don't fit move into "More". */
   previewWidth: number;
   /**
-   * Grid tools reserve their own row above the page; the canvas pill sits
+   * Grid tools are a flat single row above the page; the canvas pill floats
    * centered below the device and shows for the selected or focused frame.
    */
   variant: 'grid' | 'canvas';
@@ -51,7 +56,30 @@ interface PillButtonProps {
   children: React.ReactNode;
 }
 
-/** 28px action inside the floating device pill (Hybrid Studio design). */
+/** Width of one 28px action plus the 2px gap that follows it. */
+const ACTION_SLOT = 30;
+/** Vision simulation and "More" always stay in the row. */
+const FIXED_ACTIONS = 2;
+
+/**
+ * How many of the collapsible actions fit in one row of `width` pixels,
+ * next to the two fixed ones. The rest are listed in the "More" popover.
+ */
+export const visibleActionCount = (width: number, total: number): number => {
+  const slots = Math.floor((width + 2) / ACTION_SLOT);
+  return Math.max(0, Math.min(total, slots - FIXED_ACTIONS));
+};
+
+interface DeviceAction {
+  title: string;
+  icon: string;
+  onClick: () => void;
+  isActive?: boolean;
+  isLoading?: boolean;
+  disabled?: boolean;
+}
+
+/** 28px action in the device toolbar (Hybrid Studio design). */
 const PillButton = ({
   title,
   isActive,
@@ -91,7 +119,9 @@ interface MoreItemProps {
 const MoreItem = ({title, icon, checked, disabled = false, onClick}: MoreItemProps) => (
   <button
     type="button"
+    data-testid="device-more-item"
     title={title}
+    aria-pressed={checked}
     disabled={disabled}
     onClick={onClick}
     className={cx(
@@ -133,7 +163,9 @@ const Toolbar = ({
   variant,
 }: Props) => {
   const dispatch = useDispatch();
-  const [eventMirroringOff, setEventMirroringOff] = useState<boolean>(false);
+  const eventMirroringEnabled = useSelector((state: RootState) =>
+    selectEventMirroringEnabled(state, device.id)
+  );
   const overlayFileInputRef = useRef<HTMLInputElement>(null);
 
   const onOverlayFilePicked = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -168,25 +200,8 @@ const Toolbar = ({
     }
   };
 
-  const toggleEventMirroring = async () => {
-    const webview = getWebview();
-    if (webview === null) {
-      return;
-    }
-    try {
-      await webview.executeJavaScript(
-        `
-        if(window.___browserSync___){
-          window.___browserSync___.socket.${eventMirroringOff ? 'open' : 'close'}()
-        }
-        true
-      `
-      );
-      setEventMirroringOff(!eventMirroringOff);
-    } catch (error) {
-      console.error('Error while toggleing event mirroring', error);
-    }
-  };
+  const toggleEventMirroring = () =>
+    dispatch(setEventMirroring({deviceIds: [device.id], enabled: !eventMirroringEnabled}));
 
   const toggleRulers = async () => {
     if (getWebview() === null) {
@@ -206,52 +221,68 @@ const Toolbar = ({
     }
   };
 
+  // Ordered by priority: when the row is too narrow, actions move into the
+  // "More" popover from the end of this list.
+  const actions: DeviceAction[] = [
+    {title: 'Refresh this device', icon: 'ic:round-refresh', onClick: refreshView},
+    {
+      title: isDeviceRotationEnabled
+        ? 'Rotate this device'
+        : 'Rotation not available for non-mobile devices',
+      icon: 'mdi:phone-rotate-landscape',
+      disabled: !isDeviceRotationEnabled,
+      isActive: isDeviceRotationEnabled ? rotated : undefined,
+      onClick: rotate,
+    },
+    {
+      title: 'Quick screenshot',
+      icon: 'lucide:camera',
+      isLoading: screenshotLoading,
+      onClick: quickScreenshot,
+    },
+    {title: 'Open devtools', icon: 'ic:round-code', onClick: openDevTools},
+    {title: 'Scroll to top', icon: 'ic:baseline-arrow-upward', onClick: scrollToTop},
+    {
+      title: 'Focus this device',
+      icon: 'ic:round-fullscreen',
+      isActive: isIndividualLayout,
+      onClick: () => onIndividualLayoutHandler(device),
+    },
+    {
+      title: 'Show rulers',
+      icon: 'tdesign:measurement-1',
+      isActive: rulerActive,
+      onClick: toggleRulers,
+    },
+  ];
+  const inlineCount =
+    variant === 'grid' ? visibleActionCount(previewWidth, actions.length) : actions.length;
+  const inlineActions = actions.slice(0, inlineCount);
+  const overflowActions = actions.slice(inlineCount);
+
   return (
     <div
       data-testid="device-pill"
       className={cx(
-        // Unselected canvas tools must not intercept neighbouring previews.
-        'z-30 flex items-center gap-[2px] rounded-[9px] border border-line bg-panel p-[3px] shadow-elevated',
+        'z-30 flex items-center gap-[2px]',
         variant === 'grid'
-          ? 'relative mb-2 w-max flex-wrap'
-          : 'pointer-events-none absolute top-full left-1/2 mt-[10px] -translate-x-1/2 opacity-0 transition-opacity duration-150 group-focus-within:pointer-events-auto group-focus-within:opacity-100'
+          ? 'relative mb-1 w-max'
+          : // Unselected canvas tools must not intercept neighbouring previews.
+            'pointer-events-none absolute top-full left-1/2 mt-[10px] -translate-x-1/2 rounded-[9px] border border-line bg-panel p-[3px] opacity-0 shadow-elevated transition-opacity duration-150 group-focus-within:pointer-events-auto group-focus-within:opacity-100'
       )}
-      style={variant === 'grid' ? {maxWidth: previewWidth} : undefined}
     >
-      <PillButton title="Refresh this device" onClick={refreshView}>
-        <Icon icon="ic:round-refresh" />
-      </PillButton>
-      <PillButton
-        title={
-          isDeviceRotationEnabled
-            ? 'Rotate this device'
-            : 'Rotation not available for non-mobile devices'
-        }
-        disabled={!isDeviceRotationEnabled}
-        isActive={isDeviceRotationEnabled ? rotated : undefined}
-        onClick={rotate}
-      >
-        <Icon icon="mdi:phone-rotate-landscape" />
-      </PillButton>
-      <PillButton title="Quick screenshot" isLoading={screenshotLoading} onClick={quickScreenshot}>
-        <Icon icon="lucide:camera" />
-      </PillButton>
-      <PillButton title="Open devtools" onClick={openDevTools}>
-        <Icon icon="ic:round-code" />
-      </PillButton>
-      <PillButton title="Scroll to top" onClick={scrollToTop}>
-        <Icon icon="ic:baseline-arrow-upward" />
-      </PillButton>
-      <PillButton
-        title="Focus this device"
-        isActive={isIndividualLayout}
-        onClick={() => onIndividualLayoutHandler(device)}
-      >
-        <Icon icon="ic:round-fullscreen" />
-      </PillButton>
-      <PillButton title="Show rulers" isActive={rulerActive} onClick={toggleRulers}>
-        <Icon icon="tdesign:measurement-1" />
-      </PillButton>
+      {inlineActions.map((action) => (
+        <PillButton
+          key={action.icon}
+          title={action.title}
+          disabled={action.disabled}
+          isActive={action.isActive}
+          isLoading={action.isLoading}
+          onClick={action.onClick}
+        >
+          <Icon icon={action.icon} />
+        </PillButton>
+      ))}
       <ColorBlindnessTools getWebview={getWebview} onSimulationChange={onSimulationChange} />
       <Popover
         triggerTitle="More device tools"
@@ -266,6 +297,22 @@ const Toolbar = ({
       >
         {({close}) => (
           <>
+            {overflowActions.map((action) => (
+              <MoreItem
+                key={action.icon}
+                title={action.title}
+                icon={action.icon}
+                checked={action.isActive}
+                disabled={action.disabled === true || action.isLoading === true}
+                onClick={() => {
+                  close();
+                  action.onClick();
+                }}
+              />
+            ))}
+            {overflowActions.length > 0 ? (
+              <div role="separator" className="mx-[5px] my-[5px] h-px bg-line" />
+            ) : null}
             <MoreItem
               title="Full-page screenshot"
               icon="ic:outline-photo-camera"
@@ -342,7 +389,7 @@ const Toolbar = ({
             <MoreItem
               title="Event mirroring"
               icon="fluent:plug-disconnected-24-regular"
-              checked={!eventMirroringOff}
+              checked={eventMirroringEnabled}
               onClick={() => {
                 close();
                 toggleEventMirroring();

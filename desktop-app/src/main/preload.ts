@@ -18,9 +18,6 @@ contextBridge.exposeInMainWorld('electron', {
     invoke<T, P>(channel: Channels, ...args: T[]): Promise<P> {
       return ipcRenderer.invoke(channel, ...args);
     },
-    removeListener(channel: Channels, listener: (...args: any[]) => void) {
-      ipcRenderer.removeListener(channel, listener);
-    },
     removeAllListeners(channel: Channels) {
       ipcRenderer.removeAllListeners(channel);
     },

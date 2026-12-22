@@ -219,13 +219,13 @@ const DeviceFrame = ({
   return (
     <div
       className={cx('group relative h-fit', {
-        'w-52': isRestrictedMinimumDeviceSize,
+        'min-w-52': isRestrictedMinimumDeviceSize,
       })}
     >
       {/* The label row is also the canvas drag handle, so it stays in the
           tree even when name and dims are toggled off. */}
       <div
-        className="flex min-h-[20px] items-baseline gap-2 pb-[2px]"
+        className="relative flex min-h-[20px] items-baseline gap-2 pr-6 pb-[2px]"
         data-device-label={device.name}
       >
         {showName ? <span className="text-[13px] font-bold">{device.name}</span> : null}
@@ -242,8 +242,14 @@ const DeviceFrame = ({
             {simulationName}
           </span>
         ) : null}
-        <span className="flex-1" />
-        {navigation.loading ? <Spinner spinnerHeight={20} /> : null}
+        {navigation.loading ? (
+          <span
+            data-testid="device-loading-spinner"
+            className="pointer-events-none absolute top-1/2 right-0 flex -translate-y-1/2 items-center"
+          >
+            <Spinner spinnerHeight={20} />
+          </span>
+        ) : null}
       </div>
       {toolbar}
       <div className="flex gap-4">

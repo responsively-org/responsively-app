@@ -2,7 +2,7 @@ import {test, expect} from '../fixtures/electron-app';
 
 test.describe('Device Toolbar', () => {
   for (const layout of ['FLEX', 'COLUMN', 'MASONRY', 'INDIVIDUAL']) {
-    test(`wrapped tools leave page content accessible in ${layout}`, async ({
+    test(`narrow toolbars stay on one row and leave the page accessible in ${layout}`, async ({
       app,
       testServerUrl,
     }) => {
@@ -22,8 +22,8 @@ test.describe('Device Toolbar', () => {
       let zoomSteps = 0;
 
       try {
-        // Small previews force multiple toolbar rows, which previously covered
-        // the page's top edge when the pointer approached it.
+        // Small previews can't fit every tool. The ones that don't fit move
+        // into the "More" menu, so the toolbar never wraps over the page.
         while ((await zoomLevel.innerText()) !== '25%' && zoomSteps < 14) {
           await app.page.getByTestId('zoom-out').click();
           zoomSteps += 1;
@@ -38,12 +38,19 @@ test.describe('Device Toolbar', () => {
         await expect(pill).toHaveCSS('opacity', '1');
         const firstActionBox = await firstAction.boundingBox();
         const lastActionBox = await lastAction.boundingBox();
-        expect(lastActionBox!.y).toBeGreaterThan(firstActionBox!.y);
+        expect(lastActionBox!.y).toBe(firstActionBox!.y);
+        await expect(pill.getByTitle('Show rulers', {exact: true})).toHaveCount(0);
+        await lastAction.click();
+        await expect(
+          app.page.getByTestId('device-more-item').and(app.page.getByTitle('Show rulers'))
+        ).toBeVisible();
+        await app.page.keyboard.press('Escape');
 
         const pageBox = (await webview.boundingBox())!;
         const pillBox = (await pill.boundingBox())!;
         expect(pillBox.y + pillBox.height).toBeLessThanOrEqual(pageBox.y);
-        expect(pillBox.width).toBeLessThanOrEqual(pageBox.width + 1);
+        // Narrow previews keep a 208px minimum frame, which the row may fill.
+        expect(pillBox.width).toBeLessThanOrEqual(Math.max(pageBox.width, 208) + 1);
 
         await firstAction.focus();
         expect(await webview.boundingBox()).toEqual(pageBox);
@@ -150,7 +157,11 @@ test.describe('Device Toolbar', () => {
 
     // Still in the focus layout from the previous test.
     await app.revealDevicePill();
-    const focusBtn = app.page.locator('button[title="Focus this device"]').first();
+    // Hidden devices keep their toolbars mounted; use the focused one's.
+    const focusBtn = app.page
+      .locator('button[title="Focus this device"]')
+      .filter({visible: true})
+      .first();
     await expect(focusBtn).toHaveAttribute('aria-pressed', 'true');
     await focusBtn.click();
 

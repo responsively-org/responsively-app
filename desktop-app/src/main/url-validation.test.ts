@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {isOpenableUrl} from './url-validation';
+import {isBrowserSyncUrl, isOpenableUrl} from './url-validation';
 
 describe('isOpenableUrl', () => {
   it('accepts http, https and file URLs', () => {
@@ -25,5 +25,36 @@ describe('isOpenableUrl', () => {
     expect(isOpenableUrl('https://example.com')).toBe(true);
     expect(isOpenableUrl('garbage')).toBe(false);
     expect(isOpenableUrl('https://example.com')).toBe(true);
+  });
+});
+
+describe('isBrowserSyncUrl', () => {
+  const host = 'localhost:12719';
+
+  it('accepts the BrowserSync client script and its socket', () => {
+    expect(
+      isBrowserSyncUrl('https://localhost:12719/browser-sync/browser-sync-client.js', host)
+    ).toBe(true);
+    expect(isBrowserSyncUrl('wss://localhost:12719/browser-sync/socket.io/?EIO=4', host)).toBe(
+      true
+    );
+  });
+
+  it.each([
+    ['path', 'https://example.com/localhost:12719'],
+    ['query', 'https://example.com/?next=localhost:12719'],
+    ['fragment', 'https://example.com/#localhost:12719'],
+    ['userinfo', 'https://localhost:12719@example.com/'],
+    ['hostname suffix', 'https://notlocalhost:12719/'],
+  ])('rejects another host that has the BrowserSync host in its %s', (_part, url) => {
+    expect(isBrowserSyncUrl(url, host)).toBe(false);
+  });
+
+  it('rejects other localhost ports, other schemes and unparseable URLs', () => {
+    expect(isBrowserSyncUrl('https://localhost:3000/', host)).toBe(false);
+    expect(isBrowserSyncUrl('https://localhost/', host)).toBe(false);
+    expect(isBrowserSyncUrl('http://localhost:12719/', host)).toBe(false);
+    expect(isBrowserSyncUrl('localhost:12719', host)).toBe(false);
+    expect(isBrowserSyncUrl('', host)).toBe(false);
   });
 });

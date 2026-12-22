@@ -16,7 +16,6 @@ if (typeof window !== 'undefined') {
       on: vi.fn(),
       once: vi.fn(),
       invoke: vi.fn(),
-      removeListener: vi.fn(),
       removeAllListeners: vi.fn(),
     },
     store: {
