@@ -957,6 +957,15 @@
       "contributions": [
         "doc"
       ]
+    },
+    {
+      "login": "mutasik",
+      "name": "mutasik",
+      "avatar_url": "https://avatars.githubusercontent.com/u/134078380?v=4",
+      "profile": "https://github.com/mutasik",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "contributorsPerLine": 5,
