@@ -26,8 +26,38 @@ export const ADDRESS_BAR_EVENTS = {
   DELETE_CACHE: 'DELETE_CACHE',
 };
 
+const hasSupportedUrlDragType = (dataTransfer: DataTransfer | null): boolean => {
+  if (!dataTransfer) return false;
+  const types = Array.from(dataTransfer.types ?? []);
+  return types.length === 0 || types.includes('text/uri-list') || types.includes('text/plain');
+};
+
+const extractDroppedUrl = (dataTransfer: DataTransfer): string | null => {
+  const uriList = dataTransfer.getData('text/uri-list');
+  const uriCandidate = uriList
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find((line) => line.length > 0 && !line.startsWith('#'));
+  const plainCandidate = dataTransfer.getData('text/plain').trim();
+
+  for (const candidate of [uriCandidate, plainCandidate]) {
+    if (!candidate) continue;
+    try {
+      const parsed = new URL(candidate);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return parsed.href;
+      }
+    } catch {
+      // Try the next drag payload format.
+    }
+  }
+  return null;
+};
+
 const AddressBar = () => {
   const inputRef = useRef<HTMLInputElement>(null);
+  const isInternalDragRef = useRef<boolean>(false);
+  const dragDepthRef = useRef<number>(0);
   const [typedAddress, setTypedAddress] = useState<string>('');
   const [isSuggesting, setIsSuggesting] = useState<boolean>(false);
   const [isDragOver, setIsDragOver] = useState<boolean>(false);
@@ -116,29 +146,94 @@ const AddressBar = () => {
     inputRef.current?.blur();
   };
 
+  useEffect(() => {
+    if (!isDragOver) return undefined;
+    const clearDragOver = () => {
+      dragDepthRef.current = 0;
+      setIsDragOver(false);
+    };
+    window.addEventListener('dragend', clearDragOver);
+    window.addEventListener('drop', clearDragOver);
+    window.addEventListener('mousemove', clearDragOver);
+    return () => {
+      window.removeEventListener('dragend', clearDragOver);
+      window.removeEventListener('drop', clearDragOver);
+      window.removeEventListener('mousemove', clearDragOver);
+    };
+  }, [isDragOver]);
+
+  const handleDragStart = () => {
+    isInternalDragRef.current = true;
+  };
+
+  const handleDragEnd = () => {
+    isInternalDragRef.current = false;
+    dragDepthRef.current = 0;
+    setIsDragOver(false);
+  };
+
   const handleDragEnter = (e: DragEvent) => {
+    if (isInternalDragRef.current || !hasSupportedUrlDragType(e.dataTransfer)) {
+      return;
+    }
     e.preventDefault();
+    dragDepthRef.current += 1;
     setIsDragOver(true);
   };
 
-  const handleDragExit = (e: DragEvent) => {
+  const handleDragOver = (e: DragEvent) => {
+    if (isInternalDragRef.current || !hasSupportedUrlDragType(e.dataTransfer)) {
+      return;
+    }
     e.preventDefault();
-    setIsDragOver(false);
+    if (e.dataTransfer) {
+      e.dataTransfer.dropEffect = 'copy';
+    }
+    if (dragDepthRef.current === 0) {
+      dragDepthRef.current = 1;
+    }
+    if (!isDragOver) {
+      setIsDragOver(true);
+    }
+  };
+
+  const handleDragLeave = (e: DragEvent) => {
+    if (isInternalDragRef.current) {
+      return;
+    }
+    if (e.relatedTarget instanceof Node) {
+      if (e.currentTarget.contains(e.relatedTarget)) {
+        dragDepthRef.current = Math.max(1, dragDepthRef.current - 1);
+        return;
+      }
+      dragDepthRef.current = 0;
+      setIsDragOver(false);
+      return;
+    }
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) {
+      setIsDragOver(false);
+    }
   };
 
   const handleDrop = (e: DragEvent) => {
+    dragDepthRef.current = 0;
+    if (isInternalDragRef.current) {
+      isInternalDragRef.current = false;
+      setIsDragOver(false);
+      return;
+    }
+    if (!hasSupportedUrlDragType(e.dataTransfer)) {
+      setIsDragOver(false);
+      return;
+    }
     e.preventDefault();
     setIsDragOver(false);
-    const draggedText = e.dataTransfer.getData('text/plain');
-    try {
-      const draggedUrl = new URL(draggedText);
-      if (draggedUrl.protocol === 'http:' || draggedUrl.protocol === 'https:') {
-        dispatchAddress(draggedUrl.href);
-      } else {
-        throw new Error('Invalid URL');
-      }
-    } catch (err) {
-      console.error('Invalid URL', err);
+    const droppedUrl = extractDroppedUrl(e.dataTransfer);
+    if (droppedUrl) {
+      setIsSuggesting(false);
+      dispatchAddress(droppedUrl);
+      inputRef.current?.blur();
     }
   };
 
@@ -194,8 +289,11 @@ const AddressBar = () => {
   return (
     <>
       <div
+        onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
         onDragEnter={handleDragEnter}
-        onDragLeave={handleDragExit}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         className="relative z-10 w-full grow"
       >
@@ -307,12 +405,13 @@ const AddressBar = () => {
           <Bookmark pageTitle={pageTitle} currentAddress={address} />
         </div>
         <div
-          className={`${
-            isDragOver ? 'opacity-100' : 'opacity-0'
-          } pointer-events-none absolute top-0 left-0 z-10 flex h-full w-full border-spacing-1 items-center justify-center gap-2 rounded-full border-2 border-dashed border-emerald-500 bg-emerald-200 duration-100 dark:bg-emerald-300 dark:text-slate-900`}
+          className={cx(
+            'absolute top-0 left-0 z-10 flex h-full w-full border-spacing-1 items-center justify-center gap-2 rounded-full border-2 border-dashed border-emerald-500 bg-emerald-200 duration-100 dark:bg-emerald-300 dark:text-slate-900',
+            isDragOver ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+          )}
         >
-          <Icon icon="mdi:plus" />
-          <p className="text-sm font-semibold">Drop URL Here</p>
+          <Icon icon="mdi:plus" className="pointer-events-none" />
+          <p className="pointer-events-none text-sm font-semibold">Drop URL Here</p>
         </div>
         {isSuggesting ? <SuggestionList match={typedAddress} onEnter={onEnter} /> : null}
       </div>
