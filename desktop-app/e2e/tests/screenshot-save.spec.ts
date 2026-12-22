@@ -108,8 +108,10 @@ test.describe('Screenshot Save', () => {
     }
     await app.clearShowItemCalls();
 
-    const quickCaptureBtn = app.page.locator('button[title="Quick Capture"]');
-    await quickCaptureBtn.click();
+    const captureButton = app.page.getByTestId('capture-button');
+    const moreOptions = app.page.locator('button[title="More capture options"]');
+    await moreOptions.click();
+    await app.page.locator('button[title="Quick Capture"]').click();
 
     await expect.poll(() => getJpegs(screenshotDir).length, {timeout: 15_000}).toBeGreaterThan(0);
 
@@ -122,6 +124,22 @@ test.describe('Screenshot Save', () => {
     await expect
       .poll(async () => (await app.getShowItemCalls()).length, {timeout: 5_000})
       .toBeGreaterThanOrEqual(files.length);
+
+    // The last picked capture becomes the main button, and survives a reload.
+    const capturing = app.page.getByText('Capturing screen...');
+    await expect(capturing).toHaveCount(0, {timeout: 10_000});
+    await expect(captureButton.locator('button[title="Quick Capture"]')).toBeVisible();
+    await app.page.reload();
+    await expect(captureButton.locator('button[title="Quick Capture"]')).toBeVisible({
+      timeout: 15_000,
+    });
+
+    // Picking the other one swaps them back.
+    await app.dismissModals();
+    await moreOptions.click();
+    await app.page.locator('button[title="Screenshot All WebViews"]').click();
+    await expect(captureButton.locator('button[title="Screenshot All WebViews"]')).toBeVisible();
+    await expect(capturing).toHaveCount(0, {timeout: 15_000});
   });
 
   test('screenshot filename includes device name and timestamp', async ({

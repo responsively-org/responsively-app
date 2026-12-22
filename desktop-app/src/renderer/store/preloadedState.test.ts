@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import type {Mock} from 'vitest';
-import {PREVIEW_LAYOUTS} from 'common/constants';
+import {CAPTURE_MODES, PREVIEW_LAYOUTS} from 'common/constants';
 import {buildPreloadedState} from './preloadedState';
 import {DEFAULT_SUITE} from './features/device-manager';
 
@@ -23,6 +23,7 @@ describe('buildPreloadedState', () => {
       'renderer.individualZoomStepIndex': 8,
       'ui.previewLayout': PREVIEW_LAYOUTS.COLUMN,
       'renderer.canvasOptions': {showBezels: false},
+      'renderer.captureMode': CAPTURE_MODES.VISIBLE,
       'devtools.dockPosition': 'RIGHT',
       bookmarks: [{id: 'b1', name: 'One', address: 'https://one.com'}],
       'userPreferences.designOverlays': {},
@@ -35,6 +36,7 @@ describe('buildPreloadedState', () => {
     expect(state.renderer.address).toBe('https://home.example/');
     expect(state.renderer.zoomFactor).toBe(1.1);
     expect(state.renderer.layout).toBe(PREVIEW_LAYOUTS.COLUMN);
+    expect(state.renderer.captureMode).toBe(CAPTURE_MODES.VISIBLE);
     // A partially persisted options object is merged over the defaults.
     expect(state.renderer.canvasOptions).toEqual({
       showBezels: false,
@@ -53,6 +55,7 @@ describe('buildPreloadedState', () => {
     const state = buildPreloadedState();
     expect(state.renderer.zoomFactor).toBe(1);
     expect(state.renderer.layout).toBe(PREVIEW_LAYOUTS.FLEX);
+    expect(state.renderer.captureMode).toBe(CAPTURE_MODES.FULL_PAGE);
     expect(state.renderer.canvasOptions).toEqual({
       showBezels: true,
       showNames: true,

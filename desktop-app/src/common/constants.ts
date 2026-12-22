@@ -14,6 +14,14 @@ export const PREVIEW_LAYOUTS = {
 
 export type PreviewLayout = (typeof PREVIEW_LAYOUTS)[keyof typeof PREVIEW_LAYOUTS];
 
+/** What the toolbar's capture button saves for every device. */
+export const CAPTURE_MODES = {
+  FULL_PAGE: 'FULL_PAGE',
+  VISIBLE: 'VISIBLE',
+} as const;
+
+export type CaptureMode = (typeof CAPTURE_MODES)[keyof typeof CAPTURE_MODES];
+
 export type Notification = {
   id: string;
   link?: string;

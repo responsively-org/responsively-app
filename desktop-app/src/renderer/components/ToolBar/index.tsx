@@ -1,9 +1,11 @@
-import {IPC_MAIN_CHANNELS} from 'common/constants';
+import {CAPTURE_MODES, CaptureMode, IPC_MAIN_CHANNELS} from 'common/constants';
 import {useDispatch, useSelector} from 'react-redux';
 import {
+  selectCaptureMode,
   selectIsCapturingScreenshot,
   selectIsInspecting,
   selectRotate,
+  setCaptureMode,
   setIsCapturingScreenshot,
   setIsInspecting,
   setRotate,
@@ -21,6 +23,7 @@ import {APP_VIEWS, setAppView} from 'renderer/store/features/ui';
 import NavigationControls from './NavigationControls';
 import Menu from './Menu';
 import AddressBar from './AddressBar';
+import {CaptureButton} from './CaptureButton';
 import {IconButton, ToolbarAction, ToolbarDivider, ToolbarGroup} from './primitives';
 import ColorSchemeToggle from './ColorSchemeToggle';
 import ModalLoader from '../ModalLoader';
@@ -35,6 +38,7 @@ const ToolBar = () => {
   const rotateDevices = useSelector(selectRotate);
   const isInspecting = useSelector(selectIsInspecting);
   const isCapturingScreenshot = useSelector(selectIsCapturingScreenshot);
+  const captureMode = useSelector(selectCaptureMode);
   const activeSuite = useSelector(selectActiveSuite);
   const dispatch = useDispatch();
   const playShutter = useShutterSound();
@@ -124,6 +128,14 @@ const ToolBar = () => {
     }
   };
 
+  const runCapture = (mode: CaptureMode) =>
+    mode === CAPTURE_MODES.VISIBLE ? quickCaptureHandler() : screenshotCaptureHandler();
+
+  const handleCaptureSelect = (mode: CaptureMode) => {
+    dispatch(setCaptureMode(mode));
+    runCapture(mode);
+  };
+
   const handleClose = () => {
     // Do nothing. Prevent Dialog from closing.
   };
@@ -161,21 +173,12 @@ const ToolBar = () => {
           <Icon icon="lucide:inspect" fontSize={15} />
           <span className="hidden xl:inline">Inspect</span>
         </ToolbarAction>
-        <ToolbarAction
-          onClick={screenshotCaptureHandler}
-          isActive={isCapturingScreenshot}
-          title="Screenshot All WebViews"
-        >
-          <Icon icon="lucide:camera" fontSize={15} />
-          <span className="hidden xl:inline">Capture</span>
-        </ToolbarAction>
-        <IconButton
-          onClick={quickCaptureHandler}
-          isActive={isCapturingScreenshot}
-          title="Quick Capture"
-        >
-          <Icon icon="lucide:scan" width={16} />
-        </IconButton>
+        <CaptureButton
+          mode={captureMode}
+          isCapturing={isCapturingScreenshot}
+          onCapture={() => runCapture(captureMode)}
+          onSelect={handleCaptureSelect}
+        />
         <ColorBlindnessControls />
         <ColorSchemeToggle />
       </ToolbarGroup>

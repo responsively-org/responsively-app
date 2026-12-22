@@ -1,6 +1,13 @@
 import {createSlice} from '@reduxjs/toolkit';
 import type {PayloadAction} from '@reduxjs/toolkit';
-import {IPC_MAIN_CHANNELS, Notification, PREVIEW_LAYOUTS, PreviewLayout} from 'common/constants';
+import {
+  CAPTURE_MODES,
+  CaptureMode,
+  IPC_MAIN_CHANNELS,
+  Notification,
+  PREVIEW_LAYOUTS,
+  PreviewLayout,
+} from 'common/constants';
 import type {RootState} from '../..';
 
 export interface RendererState {
@@ -14,6 +21,8 @@ export interface RendererState {
   isInspecting: boolean | undefined;
   layout: PreviewLayout;
   isCapturingScreenshot: boolean;
+  /** The capture last picked in the toolbar; it becomes the main button. */
+  captureMode: CaptureMode;
   notifications: Notification[] | null;
   canvasZoom: number;
   canvasOptions: CanvasOptions;
@@ -59,6 +68,7 @@ const initialState: RendererState = {
   isInspecting: undefined,
   layout: PREVIEW_LAYOUTS.FLEX,
   isCapturingScreenshot: false,
+  captureMode: CAPTURE_MODES.FULL_PAGE,
   notifications: null,
 };
 
@@ -142,6 +152,9 @@ export const rendererSlice = createSlice({
     setIsCapturingScreenshot: (state, action: PayloadAction<boolean>) => {
       state.isCapturingScreenshot = action.payload;
     },
+    setCaptureMode: (state, action: PayloadAction<CaptureMode>) => {
+      state.captureMode = action.payload;
+    },
     setNotifications: (state, action: PayloadAction<Notification>) => {
       const notifications = state.notifications || [];
       const index = notifications.findIndex(
@@ -183,6 +196,7 @@ export const {
   setIsInspecting,
   setLayout,
   setIsCapturingScreenshot,
+  setCaptureMode,
   setPageTitle,
   setNotifications,
   setCanvasZoom,
@@ -208,6 +222,7 @@ export const selectIsInspecting = (state: RootState) => state.renderer.isInspect
 export const selectLayout = (state: RootState) => state.renderer.layout;
 export const selectIsCapturingScreenshot = (state: RootState) =>
   state.renderer.isCapturingScreenshot;
+export const selectCaptureMode = (state: RootState) => state.renderer.captureMode;
 export const selectNotifications = (state: RootState) => state.renderer.notifications;
 export const selectCanvasZoom = (state: RootState) => state.renderer.canvasZoom;
 export const selectCanvasOptions = (state: RootState) => state.renderer.canvasOptions;

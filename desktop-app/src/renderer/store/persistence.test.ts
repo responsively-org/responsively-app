@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import type {Mock} from 'vitest';
-import {IPC_MAIN_CHANNELS, PREVIEW_LAYOUTS} from 'common/constants';
+import {CAPTURE_MODES, IPC_MAIN_CHANNELS, PREVIEW_LAYOUTS} from 'common/constants';
 import {createAppStore} from './index';
 import {addBookmark, removeBookmark} from './features/bookmarks';
 import {setDesignOverlay} from './features/design-overlay';
@@ -12,7 +12,14 @@ import {
   DEFAULT_SUITE,
 } from './features/device-manager';
 import {setDockPosition} from './features/devtools';
-import {setAddress, setLayout, toggleCanvasOption, zoomIn, zoomOut} from './features/renderer';
+import {
+  setAddress,
+  setCaptureMode,
+  setLayout,
+  toggleCanvasOption,
+  zoomIn,
+  zoomOut,
+} from './features/renderer';
 import {setDarkMode} from './features/ui';
 
 const setMock = () => window.electron.store.set as Mock;
@@ -71,6 +78,16 @@ describe('persistence middleware', () => {
     expect(setMock()).toHaveBeenCalledWith('ui.previewLayout', PREVIEW_LAYOUTS.COLUMN);
     store.dispatch(zoomIn());
     expect(setMock()).toHaveBeenCalledWith('renderer.zoomStepIndex', 9);
+  });
+
+  it('persists the last picked capture under its own key', () => {
+    const store = createAppStore();
+    store.dispatch(setCaptureMode(CAPTURE_MODES.VISIBLE));
+    expect(store.getState().renderer.captureMode).toBe(CAPTURE_MODES.VISIBLE);
+    expect(setMock()).toHaveBeenCalledExactlyOnceWith(
+      'renderer.captureMode',
+      CAPTURE_MODES.VISIBLE
+    );
   });
 
   it('persists the canvas view options as one object', () => {

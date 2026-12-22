@@ -2,7 +2,7 @@
 import path from 'path';
 import {app} from 'electron';
 import {homedir} from 'os';
-import {DOCK_POSITION, PREVIEW_LAYOUTS} from '../common/constants';
+import {CAPTURE_MODES, DOCK_POSITION, PREVIEW_LAYOUTS} from '../common/constants';
 import {migrations} from './migrations';
 
 if (process.env.E2E_USER_DATA_DIR) {
@@ -50,6 +50,11 @@ const schema = {
       zoomStepIndex: {
         type: 'number',
         default: 3,
+      },
+      // The capture last picked in the toolbar's capture dropdown.
+      captureMode: {
+        enum: Object.values(CAPTURE_MODES),
+        default: CAPTURE_MODES.FULL_PAGE,
       },
       // Canvas view options (device frames, names, resolutions). Persisted as
       // one object; the renderer merges it over its defaults on boot.

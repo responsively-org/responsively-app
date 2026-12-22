@@ -24,6 +24,7 @@ import {setDockPosition} from './features/devtools';
 import {
   setAddress,
   setAddressFromDevice,
+  setCaptureMode,
   setLayout,
   toggleCanvasOption,
   updateFileWatcher,
@@ -89,6 +90,13 @@ startListening({
   actionCreator: setLayout,
   effect: (action) => {
     window.electron.store.set('ui.previewLayout', action.payload);
+  },
+});
+
+startListening({
+  actionCreator: setCaptureMode,
+  effect: (action) => {
+    window.electron.store.set('renderer.captureMode', action.payload);
   },
 });
 
