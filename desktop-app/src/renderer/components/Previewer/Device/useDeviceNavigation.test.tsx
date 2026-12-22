@@ -175,6 +175,98 @@ describe('event mirroring navigation isolation', () => {
       {webContentsId: 2, url: nextAddress}
     );
   });
+
+  it('does not reload the primary webview or revert peers during SPA replaceState + pushState', () => {
+    state.renderer = rendererReducer(state.renderer, setAddress(initialAddress));
+    const primary = createWebview(1);
+    const peer = createWebview(2);
+    const primaryRef = {current: primary as unknown as Electron.WebviewTag};
+    const peerRef = {current: peer as unknown as Electron.WebviewTag};
+    dispatch.mockImplementation((action) => {
+      state.renderer = rendererReducer(state.renderer, action);
+    });
+    const {rerender} = renderHook(() => {
+      useDeviceNavigation({
+        ref: primaryRef,
+        isPrimary: true,
+        webviewReady: true,
+        address: state.renderer.address,
+        deviceId: 'primary',
+      });
+      useDeviceNavigation({
+        ref: peerRef,
+        isPrimary: false,
+        webviewReady: true,
+        address: state.renderer.address,
+        deviceId: 'peer',
+      });
+    });
+
+    // Both webviews have already advanced to nextAddress via SPA routing,
+    // while Electron delivers the earlier replaceState(initialAddress) event first.
+    primary.getURL.mockReturnValue(nextAddress);
+    peer.getURL.mockReturnValue(nextAddress);
+    act(() => {
+      primary.dispatchEvent(
+        Object.assign(new Event('did-navigate-in-page'), {url: initialAddress, isMainFrame: true})
+      );
+    });
+    rerender();
+    expect(window.electron.ipcRenderer.invoke).not.toHaveBeenCalled();
+
+    act(() => {
+      primary.dispatchEvent(
+        Object.assign(new Event('did-navigate-in-page'), {url: nextAddress, isMainFrame: true})
+      );
+    });
+    rerender();
+
+    expect(state.renderer.address).toBe(nextAddress);
+    expect(window.electron.ipcRenderer.invoke).not.toHaveBeenCalled();
+  });
+
+  it('never reloads the originating device when a rapid two-step SPA navigation outruns Redux', () => {
+    const intermediateAddress = 'https://example.com/step-1';
+    const finalAddress = 'https://example.com/step-2';
+    state.renderer = rendererReducer(state.renderer, setAddress(initialAddress));
+    const primary = createWebview(1);
+    const primaryRef = {current: primary as unknown as Electron.WebviewTag};
+    dispatch.mockImplementation((action) => {
+      state.renderer = rendererReducer(state.renderer, action);
+    });
+    const {rerender} = renderHook(() =>
+      useDeviceNavigation({
+        ref: primaryRef,
+        isPrimary: true,
+        webviewReady: true,
+        address: state.renderer.address,
+        deviceId: 'primary',
+      })
+    );
+
+    // Primary has already moved on to finalAddress before React processes intermediateAddress.
+    primary.getURL.mockReturnValue(finalAddress);
+    act(() => {
+      primary.dispatchEvent(
+        Object.assign(new Event('did-navigate-in-page'), {
+          url: intermediateAddress,
+          isMainFrame: true,
+        })
+      );
+    });
+    rerender();
+    expect(window.electron.ipcRenderer.invoke).not.toHaveBeenCalled();
+
+    act(() => {
+      primary.dispatchEvent(
+        Object.assign(new Event('did-navigate-in-page'), {url: finalAddress, isMainFrame: true})
+      );
+    });
+    rerender();
+
+    expect(state.renderer.address).toBe(finalAddress);
+    expect(window.electron.ipcRenderer.invoke).not.toHaveBeenCalled();
+  });
 });
 
 describe('menu reload IPC listener', () => {

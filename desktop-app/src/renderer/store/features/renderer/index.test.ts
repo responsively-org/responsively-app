@@ -50,6 +50,16 @@ describe('renderer slice', () => {
     );
   });
 
+  it('ignores device navigation reports that repeat the current address', () => {
+    const address = 'https://other.com/';
+    const initial = reducer(undefined, setAddress(address));
+    const repeated = reducer(
+      initial,
+      setAddressFromDevice({url: address, deviceId: 'phone', mirroringEnabled: true})
+    );
+    expect(repeated).toEqual(initial);
+  });
+
   it('zoomIn advances the shared zoom', () => {
     const state = reducer(undefined, zoomIn());
     expect(state.zoomFactor).toBe(1.1);
