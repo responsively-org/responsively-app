@@ -39,7 +39,7 @@ import {getSavedWindowState, trackWindowState} from './window-state';
 import electronDebug from 'electron-debug';
 import log, {initCrashHandlers, initLogging} from './logging';
 import {injectHostIntoCsp} from './csp';
-import {isBrowserSyncUrl, isOpenableUrl} from './url-validation';
+import {isBrowserSyncUrl, isOpenableUrl, withUrlToOpen} from './url-validation';
 import {wireWebviewSecurity} from './webview-registry';
 import {wireAppCommands} from './app-commands';
 import {getTitleBarOptions} from './titlebar';
@@ -292,9 +292,7 @@ const createWindow = async () => {
   });
   wireAppCommands(mainWindow, sendShortcut);
 
-  mainWindow.loadURL(
-    `${resolveHtmlPath('index.html')}${urlToOpen ? `?urlToOpen=${encodeURI(urlToOpen)}` : ''}`
-  );
+  mainWindow.loadURL(withUrlToOpen(resolveHtmlPath('index.html'), urlToOpen));
 
   const isWindows = process.platform === 'win32';
   let needsFocusFix = false;
