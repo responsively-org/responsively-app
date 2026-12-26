@@ -228,7 +228,7 @@ export const defaultDevices: Device[] = [
     height: 844,
     capabilities: ['touch', 'mobile'],
     userAgent:
-      'Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/537.51.2 (KHTML, like Gecko) Version/7.0 Mobile/11D257 Safari/9537.53',
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1',
     type: 'phone',
     isTouchCapable: true,
     isMobileCapable: true,
@@ -241,7 +241,7 @@ export const defaultDevices: Device[] = [
     dpr: 3,
     capabilities: ['touch', 'mobile'],
     userAgent:
-      'Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/537.51.2 (KHTML, like Gecko) Version/7.0 Mobile/11D257 Safari/9537.53',
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1',
     type: 'phone',
     isTouchCapable: true,
     isMobileCapable: true,
@@ -254,7 +254,7 @@ export const defaultDevices: Device[] = [
     dpr: 3,
     capabilities: ['touch', 'mobile'],
     userAgent:
-      'Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/537.51.2 (KHTML, like Gecko) Version/7.0 Mobile/11D257 Safari/9537.53',
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1',
     type: 'phone',
     isTouchCapable: true,
     isMobileCapable: true,
