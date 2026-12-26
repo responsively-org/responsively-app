@@ -984,6 +984,15 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "farisbasha",
+      "name": "Faris Basha TM",
+      "avatar_url": "https://avatars.githubusercontent.com/u/72191505?v=4",
+      "profile": "https://farisbasha.github.io/rewrite-anything/",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "contributorsPerLine": 5,
