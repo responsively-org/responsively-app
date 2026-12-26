@@ -31,3 +31,12 @@ export const isBrowserSyncUrl = (url: string, browserSyncHost: string): boolean 
     return false;
   }
 };
+
+/**
+ * The renderer page URL with `urlToOpen` as its query parameter. The value is
+ * read back with URLSearchParams, so it has to be encoded as a component:
+ * encodeURI leaves `&`, `#` and `+` alone, which cut the URL at its first
+ * `&`, move its fragment onto the renderer page and turn `+` into a space.
+ */
+export const withUrlToOpen = (pageUrl: string, urlToOpen?: string): string =>
+  urlToOpen ? `${pageUrl}?urlToOpen=${encodeURIComponent(urlToOpen)}` : pageUrl;

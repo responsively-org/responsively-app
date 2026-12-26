@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {isBrowserSyncUrl, isOpenableUrl} from './url-validation';
+import {isBrowserSyncUrl, isOpenableUrl, withUrlToOpen} from './url-validation';
 
 describe('isOpenableUrl', () => {
   it('accepts http, https and file URLs', () => {
@@ -56,5 +56,29 @@ describe('isBrowserSyncUrl', () => {
     expect(isBrowserSyncUrl('http://localhost:12719/', host)).toBe(false);
     expect(isBrowserSyncUrl('localhost:12719', host)).toBe(false);
     expect(isBrowserSyncUrl('', host)).toBe(false);
+  });
+});
+
+describe('withUrlToOpen', () => {
+  const page = 'file:///app/renderer/index.html';
+  // The renderer reads the value back the same way (preloadedState.ts).
+  const readBack = (url: string) => new URL(url).searchParams.get('urlToOpen');
+
+  it.each([
+    ['several query parameters', 'https://example.com/search?q=shoes&page=2'],
+    ['a plus sign', 'https://example.com/?q=a+b'],
+    ['a fragment', 'https://example.com/docs#install'],
+    ['percent-escapes', 'http://localhost:3000/?next=%2Fhome%3Fa%3D1&x=%26'],
+    ['a plain URL', 'https://example.com/'],
+    ['a file URL', 'file:///Users/me/site/index.html'],
+  ])('passes a URL with %s to the renderer unchanged', (_case, url) => {
+    const pageUrl = withUrlToOpen(page, url);
+    expect(readBack(pageUrl)).toBe(url);
+    expect(new URL(pageUrl).hash).toBe('');
+  });
+
+  it('leaves the page URL alone when there is nothing to open', () => {
+    expect(withUrlToOpen(page)).toBe(page);
+    expect(withUrlToOpen(page, '')).toBe(page);
   });
 });
