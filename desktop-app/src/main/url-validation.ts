@@ -1,4 +1,7 @@
+import {PROTOCOL} from '../common/constants';
+
 const OPENABLE_PROTOCOLS = ['http:', 'https:', 'file:'];
+const DEEP_LINK_PREFIX = `${PROTOCOL}://`;
 
 /**
  * Scheme allowlist for URLs that arrive from outside the app (CLI args,
@@ -13,6 +16,19 @@ export const isOpenableUrl = (arg?: string): boolean => {
   } catch {
     return false;
   }
+};
+
+/** Resolve a plain CLI URL or the browser extension's deep link before opening it. */
+export const resolveLaunchUrl = (input?: string): string | undefined => {
+  if (typeof input !== 'string') {
+    return undefined;
+  }
+
+  // Some browsers drop the inner scheme's colon, e.g. responsively://https//example.com.
+  const target = input.startsWith(DEEP_LINK_PREFIX)
+    ? input.slice(DEEP_LINK_PREFIX.length).replace(/^(https?|file)\/\//i, '$1://')
+    : input;
+  return isOpenableUrl(target) ? target : undefined;
 };
 
 const BROWSER_SYNC_PROTOCOLS = ['https:', 'wss:'];

@@ -11,10 +11,13 @@ type ElectronFixtures = {
   app: ResponsivelyApp;
   testServerUrl: string;
   mcpPort: number;
+  launchUrl: string;
 };
 
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export const test = base.extend<{}, ElectronFixtures>({
+  launchUrl: ['', {scope: 'worker'}],
+
   mcpPort: [
     // Each worker gets a deterministic port for the app's MCP server, derived
     // from the worker index so concurrent workers can never collide. (Probing
@@ -29,7 +32,7 @@ export const test = base.extend<{}, ElectronFixtures>({
   ],
 
   electronApp: [
-    async ({mcpPort}, use) => {
+    async ({mcpPort, launchUrl}, use) => {
       const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'responsively-e2e-'));
 
       // Pre-populate electron-store config with a local homepage
@@ -51,6 +54,7 @@ export const test = base.extend<{}, ElectronFixtures>({
       const electronApp = await _electron.launch({
         args: [
           path.join(__dirname, '../../release/app'),
+          ...(launchUrl ? [launchUrl] : []),
           // CI runners have no GPU; without this Electron limps through a
           // failing hardware-accel path and every interaction crawls.
           ...(process.env.CI ? ['--disable-gpu'] : []),
