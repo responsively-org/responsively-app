@@ -39,7 +39,7 @@ import {getSavedWindowState, trackWindowState} from './window-state';
 import electronDebug from 'electron-debug';
 import log, {initCrashHandlers, initLogging} from './logging';
 import {injectHostIntoCsp} from './csp';
-import {isBrowserSyncUrl, isOpenableUrl, withUrlToOpen} from './url-validation';
+import {isBrowserSyncUrl, resolveLaunchUrl, withUrlToOpen} from './url-validation';
 import {wireWebviewSecurity} from './webview-registry';
 import {wireAppCommands} from './app-commands';
 import {getTitleBarOptions} from './titlebar';
@@ -50,19 +50,7 @@ initCrashHandlers();
 
 let windowShownOnOpen = false;
 let mainWindow: BrowserWindow | null = null;
-let urlToOpen: string | undefined =
-  cli.input[0] !== undefined && !cli.input[0].includes('electronmon') && isOpenableUrl(cli.input[0])
-    ? cli.input[0]
-    : undefined;
-
-const normalizeProtocolUrl = (url: string): string => {
-  let actualURL = url.replace(`${PROTOCOL}://`, '');
-  if (actualURL.indexOf('//') !== -1 && actualURL.indexOf('://') === -1) {
-    // This hack is needed because the URL from the extension is missing the colon for some reason.
-    actualURL = actualURL.replace('//', '://');
-  }
-  return actualURL;
-};
+let urlToOpen = resolveLaunchUrl(cli.input[0]);
 
 // A second launch focuses the running instance instead of spawning a second
 // window (which would also silently lose the MCP/browser-sync port races).
@@ -90,8 +78,8 @@ app.on('second-instance', (_event, argv) => {
       arg.startsWith('file://')
   );
   if (deepLink !== undefined && mainWindow !== null && !mainWindow.isDestroyed()) {
-    const actualURL = normalizeProtocolUrl(deepLink);
-    if (isOpenableUrl(actualURL)) {
+    const actualURL = resolveLaunchUrl(deepLink);
+    if (actualURL !== undefined) {
       windowShownOnOpen = false;
       openUrl(actualURL, mainWindow);
     } else {
@@ -360,8 +348,8 @@ const createWindow = async () => {
 };
 
 app.on('open-url', async (event, url) => {
-  const actualURL = normalizeProtocolUrl(url);
-  if (!isOpenableUrl(actualURL)) {
+  const actualURL = resolveLaunchUrl(url);
+  if (actualURL === undefined) {
     log.warn('[deep-link] rejected URL', url);
     return;
   }

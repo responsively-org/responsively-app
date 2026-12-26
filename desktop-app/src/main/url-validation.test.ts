@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {isBrowserSyncUrl, isOpenableUrl, withUrlToOpen} from './url-validation';
+import {isBrowserSyncUrl, isOpenableUrl, resolveLaunchUrl, withUrlToOpen} from './url-validation';
 
 describe('isOpenableUrl', () => {
   it('accepts http, https and file URLs', () => {
@@ -25,6 +25,35 @@ describe('isOpenableUrl', () => {
     expect(isOpenableUrl('https://example.com')).toBe(true);
     expect(isOpenableUrl('garbage')).toBe(false);
     expect(isOpenableUrl('https://example.com')).toBe(true);
+  });
+});
+
+describe('resolveLaunchUrl', () => {
+  it.each([
+    'https://example.com/search?q=a+b&next=%2Fhome#results',
+    'http://localhost:3000/?next=responsively://https://example.com',
+    'file:///Users/me/site/index.html',
+  ])('preserves %s with or without the extension prefix', (url) => {
+    expect(resolveLaunchUrl(url)).toBe(url);
+    expect(resolveLaunchUrl(`responsively://${url}`)).toBe(url);
+  });
+
+  it('restores a missing inner colon even when the query contains another URL', () => {
+    expect(resolveLaunchUrl('responsively://https//example.com/?next=http://localhost/')).toBe(
+      'https://example.com/?next=http://localhost/'
+    );
+  });
+
+  it.each([
+    undefined,
+    '/path/to/electronmon',
+    'https//example.com',
+    'responsively://',
+    'responsively://not a url',
+    'responsively://javascript:alert(1)',
+    'responsively://responsively://https://example.com',
+  ])('rejects %s', (input) => {
+    expect(resolveLaunchUrl(input)).toBeUndefined();
   });
 });
 

@@ -1,5 +1,18 @@
 import {test, expect} from '../fixtures/electron-app';
 
+const targetPage = (server: string) => `${server}/test-page-2.html#page-heading`;
+const deepLinkTest = test.extend({
+  launchUrl: async ({testServerUrl}, use) => {
+    await use(`responsively://${targetPage(testServerUrl)}`);
+  },
+});
+
+deepLinkTest('opens the browser extension link on a cold start', async ({app, testServerUrl}) => {
+  const target = targetPage(testServerUrl);
+  await expect(app.addressBar).toHaveValue(target);
+  await expect(app.firstWebview).toHaveAttribute('src', target);
+});
+
 test.describe('App Launch', () => {
   test('window is created and visible', async ({electronApp, mainWindow: _mainWindow}) => {
     const isVisible = await electronApp.evaluate(({BrowserWindow}) => {
