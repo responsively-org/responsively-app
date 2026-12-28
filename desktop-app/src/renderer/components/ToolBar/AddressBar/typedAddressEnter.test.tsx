@@ -31,7 +31,7 @@ describe('Typed address Enter navigation (#1349)', () => {
 
   afterEach(cleanup);
 
-  it('navigates to the typed root URL even when a newer history entry contains it', () => {
+  const renderAddressBar = () => {
     const store = configureStore({reducer: {renderer: rendererReducer}});
     store.dispatch(setAddress(NESTED));
     render(
@@ -39,11 +39,37 @@ describe('Typed address Enter navigation (#1349)', () => {
         <AddressBar />
       </Provider>
     );
-    const input = screen.getByTestId('address-bar');
+    return {store, input: screen.getByTestId('address-bar')};
+  };
+
+  it('navigates to the typed root URL even when a newer history entry contains it', () => {
+    const {store, input} = renderAddressBar();
 
     fireEvent.change(input, {target: {value: ROOT}});
     // Any keydown opens the suggestion list, as typing in the field does.
     fireEvent.keyDown(input, {key: '1'});
+    fireEvent.keyDown(input, {key: 'Enter'});
+
+    expect(store.getState().renderer.address).toBe(ROOT);
+  });
+
+  it.each(['', '   '])('restores the current URL without navigating on Enter for %j', (value) => {
+    const {store, input} = renderAddressBar();
+    const before = store.getState().renderer;
+    fireEvent.keyDown(input, {key: 'Backspace'});
+    fireEvent.change(input, {target: {value}});
+    fireEvent.keyDown(input, {key: 'Enter'});
+
+    expect(input).toHaveValue(NESTED);
+    expect(store.getState().renderer.addressRevision).toBe(before.addressRevision);
+  });
+
+  it('still opens a suggestion explicitly selected after clearing the field', () => {
+    const {store, input} = renderAddressBar();
+    fireEvent.keyDown(input, {key: 'Backspace'});
+    fireEvent.change(input, {target: {value: ''}});
+    fireEvent.keyDown(input, {key: 'ArrowDown'});
+    fireEvent.keyDown(input, {key: 'ArrowDown'});
     fireEvent.keyDown(input, {key: 'Enter'});
 
     expect(store.getState().renderer.address).toBe(ROOT);

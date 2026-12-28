@@ -30,6 +30,42 @@ test.describe('Address Bar Features', () => {
     expect(isFocused).toBe(true);
   });
 
+  test('a history suggestion receives clicks above the device toolbar', async ({
+    app,
+    testServerUrl,
+  }) => {
+    await app.dismissModals();
+    await app.page.getByTestId('layout-FLEX').click();
+    const target = `${testServerUrl}/test-page.html#history`;
+    await app.navigateTo(target);
+    await app.navigateTo(`${testServerUrl}/test-page-2.html#history`);
+    await app.addressBar.fill('#history');
+    await app.addressBar.press('End');
+
+    // Click where the second history row and a real device control intersect.
+    // Their positions vary with the window size and the device zoom.
+    const suggestion = app.page.getByRole('button').filter({hasText: target});
+    const point = await suggestion.evaluate((row) => {
+      const bounds = row.getBoundingClientRect();
+      const controls = document.querySelectorAll('[data-testid="device-pill"] button');
+      for (const button of Array.from(controls)) {
+        const rect = button.getBoundingClientRect();
+        const left = Math.max(rect.left, bounds.left);
+        const right = Math.min(rect.right, bounds.right);
+        const top = Math.max(rect.top, bounds.top);
+        const bottom = Math.min(rect.bottom, bounds.bottom);
+        if (right > left && bottom > top) {
+          return {x: (left + right) / 2, y: (top + bottom) / 2};
+        }
+      }
+      throw new Error('Expected a device control behind the history suggestion');
+    });
+    await app.page.mouse.click(point.x, point.y);
+
+    await expect(app.addressBar).toHaveValue(target);
+    await expect(app.firstWebview).toHaveAttribute('src', target);
+  });
+
   test('Home navigates to the saved homepage without changing it and preserves Back', async ({
     app,
     testServerUrl,
