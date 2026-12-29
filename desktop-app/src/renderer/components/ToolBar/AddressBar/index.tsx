@@ -86,6 +86,10 @@ const AddressBar = () => {
   const dispatchAddress = useCallback(
     (url?: string) => {
       let newAddress = url ?? typedAddress;
+      if (!newAddress.trim()) {
+        setTypedAddress(address);
+        return;
+      }
       if (newAddress.indexOf('://') === -1) {
         let protocol = 'https://';
         if (newAddress.indexOf('localhost') !== -1 || newAddress.indexOf('127.0.0.1') !== -1) {
@@ -96,7 +100,7 @@ const AddressBar = () => {
       if (url && url !== typedAddress) setTypedAddress(url);
       dispatch(setAddress(newAddress));
     },
-    [dispatch, typedAddress]
+    [address, dispatch, typedAddress]
   );
 
   useEffect(() => {
@@ -295,7 +299,8 @@ const AddressBar = () => {
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className="relative z-10 w-full grow"
+        // Keep dropdowns above device controls (z-30) and below the device manager (z-40).
+        className="relative z-35 w-full grow"
       >
         <div className="absolute top-full left-2 z-50">
           <SitePermissionsDropdown

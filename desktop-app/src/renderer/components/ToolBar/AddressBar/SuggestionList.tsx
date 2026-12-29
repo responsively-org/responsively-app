@@ -12,8 +12,11 @@ interface Props {
   onEnter: (url?: string) => void;
 }
 
+// -1 means no suggestion is highlighted, so Enter submits the typed address.
+const NO_SELECTION = -1;
+
 const SuggestionList = ({match, onEnter}: Props) => {
-  const [activeIndex, setActiveIndex] = useState<number>(0);
+  const [activeIndex, setActiveIndex] = useState<number>(NO_SELECTION);
   const [history] = useState<HistoryItem[]>(window.electron.store.get('history'));
 
   const suggestions = useMemo(() => {
@@ -24,20 +27,30 @@ const SuggestionList = ({match, onEnter}: Props) => {
       .slice(0, 10);
   }, [match, history]);
 
+  // A highlight only applies to the text it was chosen for. Without this,
+  // continuing to type can leave the old index pointing at a different URL.
+  useEffect(() => {
+    setActiveIndex(NO_SELECTION);
+  }, [match]);
+
   const keyDownHandler = useCallback(
     (e: KeyboardEvent) => {
       if (e.key === 'Enter') {
-        onEnter(suggestions[activeIndex] != null ? suggestions[activeIndex].url : undefined);
+        const selected = activeIndex >= 0 ? suggestions[activeIndex] : undefined;
+        // No highlighted suggestion means the typed address is what the user
+        // asked for. Auto-picking the first history match navigated to any
+        // newer URL that merely contains the typed text (#1349).
+        onEnter(selected != null ? selected.url : undefined);
         return;
       }
       if (e.key === 'ArrowUp') {
-        if (activeIndex === 0) {
+        if (activeIndex <= NO_SELECTION) {
           return;
         }
         setActiveIndex(activeIndex - 1);
       }
       if (e.key === 'ArrowDown') {
-        if (activeIndex === suggestions.length - 1) {
+        if (activeIndex >= suggestions.length - 1) {
           return;
         }
         setActiveIndex(activeIndex + 1);
