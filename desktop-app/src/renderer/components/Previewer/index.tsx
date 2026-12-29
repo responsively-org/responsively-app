@@ -390,7 +390,7 @@ const Previewer = () => {
   };
 
   return (
-    <div className="h-full">
+    <div className="flex h-full flex-col">
       {isIndividualLayout && (
         <IndividualLayoutToolbar
           individualDevice={individualDevice}
@@ -399,7 +399,9 @@ const Previewer = () => {
         />
       )}
       <div
-        className={cx('flex h-full', {
+        // min-h-0 lets this shrink to what the device tabs leave over, keeping
+        // the horizontal scrollbar (and the preview) clear of the status bar.
+        className={cx('flex h-full min-h-0', {
           'flex-col': dockPosition === DOCK_POSITION.BOTTOM,
           'flex-row': dockPosition === DOCK_POSITION.RIGHT,
           'justify-between': !isIndividualLayout,
@@ -524,7 +526,8 @@ const Previewer = () => {
                 'w-full p-2': isMasonryLayout,
                 'flex h-full gap-4 overflow-auto p-4': !isMasonryLayout && !isCanvasLayout,
                 'flex-wrap': layout === PREVIEW_LAYOUTS.FLEX,
-                'justify-center': isIndividualLayout,
+                // Safe: a device wider than the stage stays scrollable to its left edge.
+                'justify-center-safe': isIndividualLayout,
                 'relative h-0 w-0': isCanvasLayout,
               })}
               style={

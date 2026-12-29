@@ -74,4 +74,49 @@ test.describe('Preview Layout', () => {
     const columnBtn = app.page.locator('[data-testid="layout-COLUMN"]');
     await columnBtn.click();
   });
+
+  test('Focus layout keeps the whole scroll area reachable when the device overflows', async ({
+    app,
+  }) => {
+    await app.dismissModals();
+    await app.page.locator('[data-testid="layout-INDIVIDUAL"]').click();
+    await app.page.getByRole('tab', {name: 'MacBook Pro'}).click();
+
+    const zoomIn = app.page.locator('[data-testid="zoom-in"]');
+    const scroller = app.page.locator('.flex.gap-4.overflow-auto.p-4').first();
+    const overflowX = () => scroller.evaluate((el) => el.scrollWidth - el.clientWidth);
+    let zoomSteps = 0;
+    try {
+      while ((await overflowX()) <= 0 && zoomSteps < 12) {
+        // Dispatched, not clicked: a preview covering the status bar would
+        // otherwise hang here instead of failing the assertions below.
+        await zoomIn.dispatchEvent('click');
+        zoomSteps += 1;
+        await app.page.waitForTimeout(150);
+      }
+      expect(await overflowX()).toBeGreaterThan(0);
+
+      // The horizontal scrollbar sits on the scroller's bottom edge, so that
+      // edge must not be pushed underneath the status bar by the device tabs.
+      const geometry = await scroller.evaluate((el) => {
+        el.scrollLeft = 0;
+        const rect = el.getBoundingClientRect();
+        const device = el.querySelector('webview:not(.hidden *)')!.getBoundingClientRect();
+        return {
+          bottomIsVisible: el.contains(
+            document.elementFromPoint(rect.left + rect.width / 2, rect.bottom - 2)
+          ),
+          deviceOffset: device.left - rect.left,
+        };
+      });
+      expect(geometry.bottomIsVisible).toBe(true);
+      // Centering must not push the device's left edge out of scroll range.
+      expect(geometry.deviceOffset).toBeGreaterThanOrEqual(0);
+    } finally {
+      for (let i = 0; i < zoomSteps; i += 1) {
+        await app.page.locator('[data-testid="zoom-out"]').dispatchEvent('click');
+      }
+      await app.page.locator('[data-testid="layout-COLUMN"]').dispatchEvent('click');
+    }
+  });
 });
