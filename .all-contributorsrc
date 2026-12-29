@@ -993,6 +993,15 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "DerekGang",
+      "name": "Derek",
+      "avatar_url": "https://avatars.githubusercontent.com/u/51847903?v=4",
+      "profile": "https://github.com/DerekGang",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "contributorsPerLine": 5,
