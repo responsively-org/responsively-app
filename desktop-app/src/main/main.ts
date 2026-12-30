@@ -39,7 +39,7 @@ import {getSavedWindowState, trackWindowState} from './window-state';
 import electronDebug from 'electron-debug';
 import log, {initCrashHandlers, initLogging} from './logging';
 import {injectHostIntoCsp} from './csp';
-import {isBrowserSyncUrl, resolveLaunchUrl, withUrlToOpen} from './url-validation';
+import {filePathFromUrl, isBrowserSyncUrl, resolveLaunchUrl, withUrlToOpen} from './url-validation';
 import {wireWebviewSecurity} from './webview-registry';
 import {wireAppCommands} from './app-commands';
 import {getTitleBarOptions} from './titlebar';
@@ -116,10 +116,7 @@ ipcMain.on(IPC_MAIN_CHANNELS.GET_BROWSER_SYNC_PORT, (event) => {
 });
 
 ipcMain.on(IPC_MAIN_CHANNELS.START_WATCHING_FILE, async (_event, fileInfo) => {
-  let filePath = fileInfo.path.replace('file://', '');
-  if (process.platform === 'win32') {
-    filePath = filePath.replace(/^\//, '');
-  }
+  const filePath = filePathFromUrl(fileInfo.path);
   app.addRecentDocument(filePath);
   await stopWatchFiles();
   watchFiles(filePath);

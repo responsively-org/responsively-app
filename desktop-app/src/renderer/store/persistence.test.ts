@@ -129,6 +129,52 @@ describe('persistence middleware', () => {
     expect(sendMessageMock()).toHaveBeenCalledWith(IPC_MAIN_CHANNELS.STOP_WATCHER);
   });
 
+  it.each([
+    'file:///Users/dev/page.html#about',
+    'file:///Users/dev/page.htm?theme=dark',
+    'file:///Users/dev/My%20Site/page.HTML',
+  ])('watches the local page behind %s', (address) => {
+    const store = createAppStore();
+    store.dispatch(setAddress(address));
+    expect(sendMessageMock()).toHaveBeenCalledWith(IPC_MAIN_CHANNELS.START_WATCHING_FILE, {
+      path: address,
+    });
+  });
+
+  it('keeps the running file watcher while moving within the same local page', () => {
+    const store = createAppStore();
+    store.dispatch(setAddress('file:///Users/dev/page.html'));
+    sendMessageMock().mockClear();
+    store.dispatch(setAddress('file:///Users/dev/page.html#about'));
+    expect(sendMessageMock()).not.toHaveBeenCalled();
+    store.dispatch(setAddress('file:///Users/dev/other.html'));
+    expect(sendMessageMock()).toHaveBeenCalledWith(IPC_MAIN_CHANNELS.START_WATCHING_FILE, {
+      path: 'file:///Users/dev/other.html',
+    });
+  });
+
+  it.each(['https://example.com/page.html', 'file:///Users/dev/notes.txt#page.html', 'page.html'])(
+    'does not watch %s',
+    (address) => {
+      const store = createAppStore();
+      store.dispatch(setAddress(address));
+      expect(sendMessageMock()).toHaveBeenCalledTimes(1);
+      expect(sendMessageMock()).toHaveBeenCalledWith(IPC_MAIN_CHANNELS.STOP_WATCHER);
+    }
+  );
+
+  it('watches a local page the app starts with', async () => {
+    const homepage = 'file:///Users/dev/page.html';
+    const getMock = window.electron.store.get as Mock;
+    getMock.mockImplementation((key: string) => (key === 'homepage' ? homepage : undefined));
+    vi.resetModules();
+    await import('./index');
+    getMock.mockReset();
+    expect(sendMessageMock()).toHaveBeenCalledWith(IPC_MAIN_CHANNELS.START_WATCHING_FILE, {
+      path: homepage,
+    });
+  });
+
   it('persists suites on every suite mutation', () => {
     const store = createAppStore();
     store.dispatch(setSuiteDevices({suite: 'default', devices: ['10008']}));

@@ -2,6 +2,7 @@ import {test, expect} from '../fixtures/electron-app';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import {pathToFileURL} from 'url';
 
 test.describe('File Watching', () => {
   test('local HTML file renders in webview via file:// URL', async ({app}) => {
@@ -112,6 +113,39 @@ test.describe('File Watching', () => {
       fs.rmSync(tmpDir, {recursive: true, force: true});
     } catch {
       // Ignore
+    }
+  });
+
+  test('editing a page opened with an escaped path and a fragment reloads it', async ({app}) => {
+    await app.dismissModals();
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'e2e-filewatch-'));
+    const siteDir = path.join(tmpDir, 'my site');
+    fs.mkdirSync(siteDir);
+    const htmlPath = path.join(siteDir, 'index.html');
+    fs.writeFileSync(htmlPath, '<html><body><h1 id="watch-content">Before</h1></body></html>');
+
+    const heading = () =>
+      app.electronApp.evaluate(async ({webContents}) => {
+        const wv = webContents
+          .getAllWebContents()
+          .find((wc) => (wc as any).getType() === 'webview');
+        try {
+          return await wv?.executeJavaScript('document.getElementById("watch-content").innerText');
+        } catch {
+          return '';
+        }
+      });
+
+    try {
+      await app.navigateTo(`${pathToFileURL(htmlPath).href}#watch-content`);
+      await expect.poll(heading, {timeout: 15_000}).toBe('Before');
+
+      await app.page.waitForTimeout(1000); // Let the watcher settle
+      fs.writeFileSync(htmlPath, '<html><body><h1 id="watch-content">After</h1></body></html>');
+      await expect.poll(heading, {timeout: 30_000}).toBe('After');
+    } finally {
+      fs.rmSync(tmpDir, {recursive: true, force: true});
     }
   });
 

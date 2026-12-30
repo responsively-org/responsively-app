@@ -1,5 +1,13 @@
+import path from 'path';
+import {pathToFileURL} from 'url';
 import {describe, expect, it} from 'vitest';
-import {isBrowserSyncUrl, isOpenableUrl, resolveLaunchUrl, withUrlToOpen} from './url-validation';
+import {
+  filePathFromUrl,
+  isBrowserSyncUrl,
+  isOpenableUrl,
+  resolveLaunchUrl,
+  withUrlToOpen,
+} from './url-validation';
 
 describe('isOpenableUrl', () => {
   it('accepts http, https and file URLs', () => {
@@ -109,5 +117,28 @@ describe('withUrlToOpen', () => {
   it('leaves the page URL alone when there is nothing to open', () => {
     expect(withUrlToOpen(page)).toBe(page);
     expect(withUrlToOpen(page, '')).toBe(page);
+  });
+});
+
+describe('filePathFromUrl', () => {
+  const file = path.resolve('/Users/me/My Site (1)/café 100%/index.html');
+
+  it.each([
+    ['percent-escapes', ''],
+    ['a query', '?theme=dark'],
+    ['a fragment', '#about'],
+  ])('finds the file behind a URL with %s', (_case, suffix) => {
+    expect(filePathFromUrl(`${pathToFileURL(file).href}${suffix}`)).toBe(file);
+  });
+
+  it('accepts a typed path with spaces', () => {
+    expect(filePathFromUrl(pathToFileURL(file).href.replaceAll('%20', ' '))).toBe(file);
+  });
+
+  it('takes a path that cannot be decoded literally', () => {
+    const typed =
+      process.platform === 'win32' ? 'C:/100% done/index.html' : '/100% done/index.html';
+    const prefix = process.platform === 'win32' ? 'file:///' : 'file://';
+    expect(filePathFromUrl(`${prefix}${typed}`)).toBe(typed);
   });
 });

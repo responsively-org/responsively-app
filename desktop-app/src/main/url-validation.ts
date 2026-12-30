@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'url';
 import {PROTOCOL} from '../common/constants';
 
 const OPENABLE_PROTOCOLS = ['http:', 'https:', 'file:'];
@@ -56,3 +57,17 @@ export const isBrowserSyncUrl = (url: string, browserSyncHost: string): boolean 
  */
 export const withUrlToOpen = (pageUrl: string, urlToOpen?: string): string =>
   urlToOpen ? `${pageUrl}?urlToOpen=${encodeURIComponent(urlToOpen)}` : pageUrl;
+
+/**
+ * The path on disk behind a file:// URL: percent-escapes decoded, query and
+ * fragment dropped. An address that can't be decoded (a typed folder name with
+ * a bare `%`) is taken literally.
+ */
+export const filePathFromUrl = (fileUrl: string): string => {
+  try {
+    return fileURLToPath(fileUrl);
+  } catch {
+    const filePath = fileUrl.replace('file://', '');
+    return process.platform === 'win32' ? filePath.replace(/^\//, '') : filePath;
+  }
+};

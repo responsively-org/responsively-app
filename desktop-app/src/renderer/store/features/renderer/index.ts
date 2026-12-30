@@ -72,8 +72,18 @@ const initialState: RendererState = {
   notifications: null,
 };
 
+/** The local HTML file a URL shows, whatever its query and fragment; null for any other URL. */
+export const localHtmlFile = (url: string): string | null => {
+  try {
+    const {protocol, host, pathname} = new URL(url);
+    return protocol === 'file:' && /\.html?$/i.test(pathname) ? `${host}${pathname}` : null;
+  } catch {
+    return null;
+  }
+};
+
 export const updateFileWatcher = (newURL: string) => {
-  if (newURL.startsWith('file://') && (newURL.endsWith('.html') || newURL.endsWith('.htm')))
+  if (localHtmlFile(newURL) !== null)
     window.electron.ipcRenderer.sendMessage(IPC_MAIN_CHANNELS.START_WATCHING_FILE, {
       path: newURL,
     });
