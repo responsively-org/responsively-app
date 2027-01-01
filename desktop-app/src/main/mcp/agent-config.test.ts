@@ -131,6 +131,40 @@ describe('setToolEntry (Codex TOML)', () => {
     expect(raw).toContain('command = "foo"');
   });
 
+  it('removes the tables that Codex adds inside our section', () => {
+    setToolEntry(env(), 'codex', true);
+    const added = fs.readFileSync(codexConfig(), 'utf-8');
+    const approval =
+      '[mcp_servers.responsively.tools.take_screenshot]\napproval_mode = "approve"\n';
+    const other = '[mcp_servers.other]\ncommand = "foo"\n\n[mcp_servers.other.env]\nA = "1"\n';
+    write(codexConfig(), `${added}\n${approval}\n${other}\n${approval.replace('take_', 'x_')}`);
+
+    setToolEntry(env(), 'codex', false);
+
+    expect(fs.readFileSync(codexConfig(), 'utf-8')).toBe(other);
+  });
+
+  it.each(['[mcp_servers.responsively] # design', '[ mcp_servers . "responsively" ]'])(
+    'recognizes its section written as %s',
+    (header) => {
+      const config = `model = "o3"\n\n${header}\ncommand = "npx"\n`;
+      write(codexConfig(), config);
+
+      setToolEntry(env(), 'codex', true);
+      expect(fs.readFileSync(codexConfig(), 'utf-8')).toBe(config);
+
+      setToolEntry(env(), 'codex', false);
+      expect(fs.readFileSync(codexConfig(), 'utf-8')).toBe('model = "o3"\n');
+    }
+  );
+
+  it('keeps a server whose name only starts like ours', () => {
+    const config = '[mcp_servers.responsively-beta]\ncommand = "foo"\n';
+    write(codexConfig(), config);
+    setToolEntry(env(), 'codex', false);
+    expect(fs.readFileSync(codexConfig(), 'utf-8')).toBe(config);
+  });
+
   it('round-trips through the reported state', () => {
     setToolEntry(env(), 'codex', true);
     expect(listAgentTools(env()).find((t) => t.id === 'codex')?.added).toBe(true);

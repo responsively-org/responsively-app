@@ -145,8 +145,22 @@ const writeAtomic = (file: string, contents: string): void => {
 
 const TOML_SECTION = (key: string) => `[${key}.${SERVER_KEY}]`;
 
+/** The key of a table header such as `[a."b".c] # note`, or null for any other line. */
+const tomlTableKey = (line: string): string[] | null => {
+  const header = /^\s*\[([^[\]]+)\]\s*(?:#.*)?$/.exec(line);
+  return header && header[1].split('.').map((part) => part.trim().replace(/^(["'])(.*)\1$/, '$2'));
+};
+
+/** Whether a line starts our table, or one inside it like `[mcp_servers.responsively.env]`. */
+const isOwnTomlTable = (line: string, serversKey: string): boolean => {
+  const key = tomlTableKey(line);
+  return key !== null && key[0] === serversKey && key[1] === SERVER_KEY;
+};
+
 const tomlHasEntry = (raw: string, serversKey: string): boolean =>
-  raw.split('\n').some((line) => line.trim() === TOML_SECTION(serversKey));
+  raw
+    .split('\n')
+    .some((line) => isOwnTomlTable(line, serversKey) && tomlTableKey(line)?.length === 2);
 
 const tomlAddEntry = (raw: string, serversKey: string): string => {
   const block = [
@@ -160,15 +174,18 @@ const tomlAddEntry = (raw: string, serversKey: string): string => {
 
 const tomlRemoveEntry = (raw: string, serversKey: string): string => {
   const lines = raw.split('\n');
-  const start = lines.findIndex((line) => line.trim() === TOML_SECTION(serversKey));
-  if (start === -1) {
+  // Codex saves tool approvals in tables inside ours. Left behind, they would
+  // be a server without a command, which Codex refuses to load.
+  let isOwn = false;
+  const kept = lines.filter((line) => {
+    if (line.trim().startsWith('[')) {
+      isOwn = isOwnTomlTable(line, serversKey);
+    }
+    return !isOwn;
+  });
+  if (kept.length === lines.length) {
     return raw;
   }
-  let end = start + 1;
-  while (end < lines.length && !lines[end].trim().startsWith('[')) {
-    end += 1;
-  }
-  const kept = [...lines.slice(0, start), ...lines.slice(end)];
   return `${kept
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
