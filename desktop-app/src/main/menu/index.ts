@@ -1,7 +1,9 @@
-import {app, Menu, BrowserWindow, MenuItemConstructorOptions} from 'electron';
+import {app, dialog, Menu, BrowserWindow, MenuItemConstructorOptions} from 'electron';
+import {pathToFileURL} from 'node:url';
 import {subMenuHelp} from './help';
 import {getViewMenu} from './view';
 import {AppUpdater} from '../app-updater';
+import {openUrl} from '../protocol-handler';
 
 interface DarwinMenuItemConstructorOptions extends MenuItemConstructorOptions {
   selector?: string;
@@ -129,6 +131,20 @@ export default class MenuBuilder {
           {
             label: '&Open',
             accelerator: 'Ctrl+O',
+            click: async () => {
+              const {canceled, filePaths} = await dialog.showOpenDialog(this.mainWindow, {
+                properties: ['openFile'],
+                filters: [
+                  {name: 'HTML Files', extensions: ['html', 'htm']},
+                  {name: 'All Files', extensions: ['*']},
+                ],
+              });
+              const [filePath] = filePaths;
+              if (canceled || filePath === undefined) {
+                return;
+              }
+              openUrl(pathToFileURL(filePath).toString(), this.mainWindow);
+            },
           },
           {
             label: '&Close',
