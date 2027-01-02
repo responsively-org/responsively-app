@@ -76,6 +76,7 @@
     "react-tabs": "^6.1.1",
     "redux": "^5.0.1",
     "redux-thunk": "^3.1.0",
+    "toml-eslint-parser": "^1.0.3",
     "use-sound": "^5.0.0",
     "uuid": "^14.0.3",
     "zod": "^4.6.7"
