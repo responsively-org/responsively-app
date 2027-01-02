@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import {type AST, parseTOML} from 'toml-eslint-parser';
 
 /**
  * Writes the Responsively MCP server into the config files of AI coding
@@ -143,53 +144,54 @@ const writeAtomic = (file: string, contents: string): void => {
   fs.renameSync(tmp, file);
 };
 
-const TOML_SECTION = (key: string) => `[${key}.${SERVER_KEY}]`;
+// Use parsed table locations so examples in multiline strings are never treated as
+// headers. Keep the source text for everything outside the server's own tables.
+const parseTomlEntry = (raw: string, serversKey: string) => {
+  let document: AST.TOMLProgram;
+  try {
+    document = parseTOML(raw);
+  } catch {
+    return null;
+  }
 
-/** The key of a table header such as `[a."b".c] # note`, or null for any other line. */
-const tomlTableKey = (line: string): string[] | null => {
-  const header = /^\s*\[([^[\]]+)\]\s*(?:#.*)?$/.exec(line);
-  return header && header[1].split('.').map((part) => part.trim().replace(/^(["'])(.*)\1$/, '$2'));
+  const tables = document.body[0].body.filter(
+    (node): node is AST.TOMLTable =>
+      node.type === 'TOMLTable' &&
+      node.resolvedKey[0] === serversKey &&
+      node.resolvedKey[1] === SERVER_KEY
+  );
+  return {tables, added: tables.some((table) => table.resolvedKey.length === 2)};
 };
-
-/** Whether a line starts our table, or one inside it like `[mcp_servers.responsively.env]`. */
-const isOwnTomlTable = (line: string, serversKey: string): boolean => {
-  const key = tomlTableKey(line);
-  return key !== null && key[0] === serversKey && key[1] === SERVER_KEY;
-};
-
-const tomlHasEntry = (raw: string, serversKey: string): boolean =>
-  raw
-    .split('\n')
-    .some((line) => isOwnTomlTable(line, serversKey) && tomlTableKey(line)?.length === 2);
 
 const tomlAddEntry = (raw: string, serversKey: string): string => {
+  const eol = raw.includes('\r\n') ? '\r\n' : '\n';
   const block = [
-    TOML_SECTION(serversKey),
+    `[${serversKey}.${SERVER_KEY}]`,
     `command = "${SERVER_COMMAND}"`,
     `args = [${SERVER_ARGS.map((a) => `"${a}"`).join(', ')}]`,
-  ].join('\n');
-  const base = raw.trim();
-  return base === '' ? `${block}\n` : `${base}\n\n${block}\n`;
+    '',
+  ].join(eol);
+  if (!raw) return block;
+  const base = raw.endsWith('\n') ? raw : raw + eol;
+  return base + eol + block;
 };
 
-const tomlRemoveEntry = (raw: string, serversKey: string): string => {
-  const lines = raw.split('\n');
-  // Codex saves tool approvals in tables inside ours. Left behind, they would
-  // be a server without a command, which Codex refuses to load.
-  let isOwn = false;
-  const kept = lines.filter((line) => {
-    if (line.trim().startsWith('[')) {
-      isOwn = isOwnTomlTable(line, serversKey);
+const tomlRemoveEntry = (raw: string, tables: readonly AST.TOMLTable[]): string => {
+  // Keep each line ending intact. Work backwards so removing tool approval
+  // tables doesn't shift the locations of earlier tables.
+  const lines = raw.split(/(?<=\n)/);
+  for (const {loc} of [...tables].reverse()) {
+    let start = loc.start.line - 1;
+    let end = loc.end.line;
+    // Remove one adjacent separator without collapsing blank lines elsewhere.
+    if (lines[end]?.trim() === '') {
+      end++;
+    } else if (end === lines.length && lines[start - 1]?.trim() === '') {
+      start--;
     }
-    return !isOwn;
-  });
-  if (kept.length === lines.length) {
-    return raw;
+    lines.splice(start, end - start);
   }
-  return `${kept
-    .join('\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()}\n`;
+  return lines.join('');
 };
 
 const jsonHasEntry = (config: Record<string, unknown>, serversKey: string): boolean => {
@@ -202,7 +204,8 @@ export const isToolAdded = (tool: AgentTool): boolean => {
     return false;
   }
   if (tool.format === 'toml') {
-    return tomlHasEntry(fs.readFileSync(tool.configPath, 'utf-8'), tool.serversKey);
+    const raw = fs.readFileSync(tool.configPath, 'utf-8');
+    return parseTomlEntry(raw, tool.serversKey)?.added ?? false;
   }
   const config = readJson(tool.configPath);
   return config !== null && jsonHasEntry(config, tool.serversKey);
@@ -231,12 +234,22 @@ export const setToolEntry = (
 
   if (tool.format === 'toml') {
     const raw = fs.existsSync(tool.configPath) ? fs.readFileSync(tool.configPath, 'utf-8') : '';
+    const entry = parseTomlEntry(raw, tool.serversKey);
+    if (!entry) {
+      return {error: `${tool.name}'s config file isn't valid TOML — left untouched.`};
+    }
     const next = add
-      ? tomlHasEntry(raw, tool.serversKey)
+      ? entry.added
         ? raw
         : tomlAddEntry(raw, tool.serversKey)
-      : tomlRemoveEntry(raw, tool.serversKey);
-    writeAtomic(tool.configPath, next);
+      : tomlRemoveEntry(raw, entry.tables);
+    if (next !== raw) {
+      // An inline or dotted definition can conflict with the table we'd append.
+      if (parseTomlEntry(next, tool.serversKey)?.added !== add) {
+        return {error: `Couldn't safely update ${tool.name}'s config file — left untouched.`};
+      }
+      writeAtomic(tool.configPath, next);
+    }
   } else {
     const config = readJson(tool.configPath);
     if (config === null) {

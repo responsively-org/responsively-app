@@ -165,6 +165,68 @@ describe('setToolEntry (Codex TOML)', () => {
     expect(fs.readFileSync(codexConfig(), 'utf-8')).toBe(config);
   });
 
+  it.each(['"""', "'''"])('ignores example tables inside %s instructions', (quotes) => {
+    const config = [
+      `developer_instructions = ${quotes}`,
+      '[mcp_servers.responsively] # example',
+      '',
+      '',
+      '[mcp_servers.responsively.env]',
+      quotes,
+      'model = "o3"',
+      '',
+    ].join('\n');
+    write(codexConfig(), config);
+
+    expect(listAgentTools(env()).find((t) => t.id === 'codex')?.added).toBe(false);
+    setToolEntry(env(), 'codex', true);
+    expect(fs.readFileSync(codexConfig(), 'utf-8')).toContain('\ncommand = "npx"');
+    setToolEntry(env(), 'codex', false);
+    expect(fs.readFileSync(codexConfig(), 'utf-8')).toBe(config);
+  });
+
+  it('removes a multiline value containing a header along with its own table', () => {
+    const ours = '[mcp_servers.responsively]\ncommand = "npx"\n';
+    const description = '[mcp_servers.responsively.env]\nDOC = """\n[mcp_servers.other]\n"""\n';
+    const other = '# Keep this comment\n[mcp_servers.other]\ncommand = "foo"\n';
+    write(codexConfig(), ours + description + other);
+
+    setToolEntry(env(), 'codex', false);
+    expect(fs.readFileSync(codexConfig(), 'utf-8')).toBe(other);
+  });
+
+  it('recognizes commented headers and removes approvals in a CRLF file', () => {
+    const other = '[mcp_servers.other]\r\ncommand = "foo"\r\n';
+    const config =
+      '[mcp_servers."responsively"] # design\r\ncommand = "npx"\r\n' +
+      '[mcp_servers.responsively.tools.take_screenshot] # remember\r\napproval_mode = "approve"\r\n' +
+      other;
+    write(codexConfig(), config);
+
+    setToolEntry(env(), 'codex', true);
+    expect(fs.readFileSync(codexConfig(), 'utf-8')).toBe(config);
+    setToolEntry(env(), 'codex', false);
+    expect(fs.readFileSync(codexConfig(), 'utf-8')).toBe(other);
+  });
+
+  it('leaves malformed TOML untouched when adding or removing', () => {
+    const config = 'developer_instructions = """\n[mcp_servers.responsively]\n';
+    write(codexConfig(), config);
+
+    for (const add of [true, false]) {
+      expect(setToolEntry(env(), 'codex', add)).toHaveProperty('error');
+      expect(fs.readFileSync(codexConfig(), 'utf-8')).toBe(config);
+    }
+  });
+
+  it('will not append a duplicate table over an existing inline definition', () => {
+    const config = 'mcp_servers.responsively = { command = "custom" }\n';
+    write(codexConfig(), config);
+
+    expect(setToolEntry(env(), 'codex', true)).toHaveProperty('error');
+    expect(fs.readFileSync(codexConfig(), 'utf-8')).toBe(config);
+  });
+
   it('round-trips through the reported state', () => {
     setToolEntry(env(), 'codex', true);
     expect(listAgentTools(env()).find((t) => t.id === 'codex')?.added).toBe(true);
