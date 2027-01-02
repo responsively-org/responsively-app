@@ -147,7 +147,7 @@ test.describe('Device Toolbar', () => {
     await focusBtn.click();
 
     // In the focus (individual) layout the container centers one device.
-    const centeredContainer = app.page.locator('.flex.gap-4.overflow-auto.p-4.justify-center');
+    const centeredContainer = app.page.locator('.flex.gap-4.overflow-auto.p-4.justify-center-safe');
     await expect(centeredContainer).toBeVisible({timeout: 5_000});
     await expect(focusBtn).toHaveAttribute('aria-pressed', 'true');
   });
@@ -166,7 +166,7 @@ test.describe('Device Toolbar', () => {
     await focusBtn.click();
 
     await expect(focusBtn).toHaveAttribute('aria-pressed', 'false');
-    const centeredContainer = app.page.locator('.flex.gap-4.overflow-auto.p-4.justify-center');
+    const centeredContainer = app.page.locator('.flex.gap-4.overflow-auto.p-4.justify-center-safe');
     await expect(centeredContainer).toBeHidden();
     expect(await app.webviews.count()).toBeGreaterThanOrEqual(1);
   });
