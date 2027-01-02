@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 import BrowserSync, {BrowserSyncInstance} from 'browser-sync';
 import fs from 'fs-extra';
+import path from 'path';
 
 const DEFAULT_BROWSER_SYNC_PORT = 12719;
 
@@ -53,11 +54,13 @@ export async function initInstance(): Promise<BrowserSyncInstance> {
 
 export function watchFiles(filePath: string) {
   if (filePath && fs.existsSync(filePath)) {
-    const fileDir = filePath.substring(0, filePath.lastIndexOf('/'));
+    // Watch patterns take forward slashes on every platform.
+    const page = filePath.split(path.sep).join('/');
+    const fileDir = page.substring(0, page.lastIndexOf('/'));
 
     filesWatcher = browserSyncEmbed
       // @ts-expect-error
-      .watch([filePath, `${fileDir}/**/**.js`])
+      .watch([page, `${fileDir}/**/**.js`])
       .on('change', browserSyncEmbed.reload);
 
     cssWatcher = browserSyncEmbed.watch(

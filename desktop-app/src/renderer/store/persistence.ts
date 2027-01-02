@@ -22,6 +22,7 @@ import {
 } from './features/device-manager';
 import {setDockPosition} from './features/devtools';
 import {
+  localHtmlFile,
   setAddress,
   setAddressFromDevice,
   setCaptureMode,
@@ -128,9 +129,13 @@ startListening({
 startListening({
   matcher: isAnyOf(setAddress, setAddressFromDevice),
   effect: (_action, api) => {
-    // Start/stop the local file watcher only on real address changes.
-    if (api.getOriginalState().renderer.address !== api.getState().renderer.address) {
-      updateFileWatcher(api.getState().renderer.address);
+    // Start/stop the local file watcher only on real address changes; moving
+    // to another fragment of the watched page keeps the running watcher.
+    const {address: previous} = api.getOriginalState().renderer;
+    const {address} = api.getState().renderer;
+    const file = localHtmlFile(address);
+    if (address !== previous && (file === null || file !== localHtmlFile(previous))) {
+      updateFileWatcher(address);
     }
   },
 });

@@ -2,7 +2,7 @@ import {combineReducers, configureStore} from '@reduxjs/toolkit';
 
 import deviceManagerReducer from './features/device-manager';
 import devtoolsReducer from './features/devtools';
-import rendererReducer from './features/renderer';
+import rendererReducer, {updateFileWatcher} from './features/renderer';
 import rulersReducer from './features/ruler';
 import uiReducer from './features/ui';
 import bookmarkReducer from './features/bookmarks';
@@ -39,5 +39,8 @@ export const createAppStore = (preloadedState?: Partial<RootState>) =>
   });
 
 export const store = createAppStore(buildPreloadedState());
+
+// The start-up address is preloaded, so no setAddress action starts its watcher.
+updateFileWatcher(store.getState().renderer.address);
 
 export type AppDispatch = typeof store.dispatch;
