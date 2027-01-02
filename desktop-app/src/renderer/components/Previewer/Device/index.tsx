@@ -161,8 +161,6 @@ const Device = ({isPrimary, device, setIndividualDevice}: Props) => {
       dispatch(
         setViewportOptions({
           id: device.id,
-          width: height,
-          height: width,
           orientation: width > height ? 'portrait' : 'landscape',
         })
       );

@@ -2,6 +2,8 @@ export interface Device {
   id: string;
   height: number;
   width: number;
+  /** For displays where browser controls change the usable area on rotation. */
+  rotatedViewport?: {width: number; height: number};
   name: string;
   userAgent: string;
   type: string;
@@ -453,6 +455,36 @@ export const defaultDevices: Device[] = [
     type: 'notebook',
     isTouchCapable: false,
     isMobileCapable: false,
+  },
+  // Safari 27.1 viewports with controls visible, one tab on the inner display.
+  // https://webkit.org/blog/18486/
+  {
+    id: '10034',
+    name: 'iPhone Duo',
+    width: 382,
+    height: 580,
+    rotatedViewport: {width: 594, height: 368},
+    dpr: 3,
+    capabilities: ['touch', 'mobile'],
+    userAgent:
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1',
+    type: 'phone',
+    isTouchCapable: true,
+    isMobileCapable: true,
+  },
+  {
+    id: '10035',
+    name: 'iPhone Duo (Unfolded)',
+    width: 951,
+    height: 585,
+    rotatedViewport: {width: 669, height: 867},
+    dpr: 3,
+    capabilities: ['touch', 'mobile'],
+    userAgent:
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1',
+    type: 'phone',
+    isTouchCapable: true,
+    isMobileCapable: true,
   },
   {
     id: '20001',
