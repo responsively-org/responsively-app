@@ -96,6 +96,28 @@ describe('setToolEntry (JSON tools)', () => {
     const config = JSON.parse(fs.readFileSync(cursorConfig(), 'utf-8'));
     expect(Object.keys(config.mcpServers)).toEqual(['responsively']);
   });
+
+  it.skipIf(process.platform === 'win32')('keeps the permissions of an existing config', () => {
+    write(cursorConfig(), '{}');
+    fs.chmodSync(cursorConfig(), 0o600);
+
+    setToolEntry(env(), 'cursor', true);
+
+    expect((fs.statSync(cursorConfig()).mode & 0o777).toString(8)).toBe('600');
+  });
+
+  it.skipIf(process.platform === 'win32')('writes through a symlinked config', () => {
+    const target = path.join(homeDir, 'dotfiles', 'mcp.json');
+    write(target, '{}');
+    fs.mkdirSync(path.dirname(cursorConfig()), {recursive: true});
+    fs.symlinkSync(target, cursorConfig());
+
+    setToolEntry(env(), 'cursor', true);
+
+    expect(fs.lstatSync(cursorConfig()).isSymbolicLink()).toBe(true);
+    const config = JSON.parse(fs.readFileSync(target, 'utf-8'));
+    expect(config.mcpServers.responsively).toBeDefined();
+  });
 });
 
 describe('setToolEntry (Codex TOML)', () => {
