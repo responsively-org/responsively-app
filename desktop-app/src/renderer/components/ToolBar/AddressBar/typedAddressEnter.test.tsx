@@ -64,6 +64,22 @@ describe('Typed address Enter navigation (#1349)', () => {
     expect(store.getState().renderer.addressRevision).toBe(before.addressRevision);
   });
 
+  it.each([
+    [
+      'example.com/login?next=https://app.example.com/home',
+      'https://example.com/login?next=https://app.example.com/home',
+    ],
+    ['example.com/login?next=localhost', 'https://example.com/login?next=localhost'],
+    ['  https://example.com/  ', 'https://example.com/'],
+  ])('opens %j as %s', (value, expected) => {
+    const {store, input} = renderAddressBar();
+    fireEvent.change(input, {target: {value}});
+    fireEvent.keyDown(input, {key: 'Enter'});
+    fireEvent.keyDown(input, {key: 'Enter'});
+
+    expect(store.getState().renderer.address).toBe(expected);
+  });
+
   it('still opens a suggestion explicitly selected after clearing the field', () => {
     const {store, input} = renderAddressBar();
     fireEvent.keyDown(input, {key: 'Backspace'});
