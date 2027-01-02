@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {defaultDevices} from 'common/deviceList';
+import {defaultDevices, getDevicesMap} from 'common/deviceList';
 import reducer, {
   addSuite,
   resetCanvasPositions,
@@ -169,6 +169,28 @@ describe('device-manager slice', () => {
 describe('effective device viewport', () => {
   const phone = {...defaultDevices[0], width: 390, height: 844};
   const desktop = {...phone, isMobileCapable: false, width: 1440, height: 900};
+
+  it.each([
+    ['10034', 'iPhone Duo', 382, 580, 594, 368],
+    ['10035', 'iPhone Duo (Unfolded)', 951, 585, 669, 867],
+  ] as const)(
+    'uses the Safari viewport for %s in both orientations',
+    (id, name, width, height, rotatedWidth, rotatedHeight) => {
+      const device = getDevicesMap()[id];
+      expect(device).toMatchObject({name, type: 'phone', dpr: 3, isTouchCapable: true});
+      const initial = getEffectiveDeviceViewport(device);
+      expect(initial).toMatchObject({width, height, isRotated: false});
+      const rotated = getEffectiveDeviceViewport(device, true);
+      expect(rotated).toMatchObject({width: rotatedWidth, height: rotatedHeight, isRotated: true});
+      expect(getEffectiveDeviceViewport(device, false, true)).toEqual(rotated);
+      expect(
+        getEffectiveDeviceViewport(device, false, false, {orientation: rotated.orientation})
+      ).toEqual(rotated);
+      expect(
+        getEffectiveDeviceViewport(device, true, false, {orientation: initial.orientation})
+      ).toEqual(initial);
+    }
+  );
 
   it('retains existing global or individual rotation for presets', () => {
     expect(getEffectiveDeviceViewport(phone, true)).toEqual({

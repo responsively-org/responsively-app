@@ -27,20 +27,28 @@ export const getEffectiveDeviceViewport = (
   individualRotated = false,
   options: ViewportOptions = {}
 ) => {
-  const presetRotated = device.isMobileCapable && (rotateDevices || individualRotated);
-  let width = options.width ?? (presetRotated ? device.height : device.width);
-  let height = options.height ?? (presetRotated ? device.width : device.height);
+  const defaultOrientation = device.width > device.height ? 'landscape' : 'portrait';
+  const presetRotated =
+    options.orientation !== undefined && options.width === undefined && options.height === undefined
+      ? options.orientation !== defaultOrientation
+      : device.isMobileCapable && (rotateDevices || individualRotated);
+  const preset = presetRotated
+    ? (device.rotatedViewport ?? {width: device.height, height: device.width})
+    : device;
+  let width = options.width ?? preset.width;
+  let height = options.height ?? preset.height;
   if (
     (options.orientation === 'portrait' && width > height) ||
     (options.orientation === 'landscape' && width < height)
   ) {
     [width, height] = [height, width];
   }
+  const orientation = width > height ? ('landscape' as const) : ('portrait' as const);
   return {
     width,
     height,
-    orientation: width > height ? ('landscape' as const) : ('portrait' as const),
-    isRotated: width !== height && width > height !== device.width > device.height,
+    orientation,
+    isRotated: width !== height && orientation !== defaultOrientation,
   };
 };
 

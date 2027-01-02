@@ -260,10 +260,10 @@ const setDeviceOptions = async (
     ? getEffectiveDeviceViewport(device, store.getState().renderer.rotate)
     : toActiveDevice(device, store.getState());
   const geometry =
-    width !== undefined || height !== undefined || orientation !== undefined
-      ? {width: width ?? current.width, height: height ?? current.height, orientation}
+    width !== undefined || height !== undefined
+      ? {width: width ?? current.width, height: height ?? current.height}
       : {};
-  store.dispatch(setViewportOptions({id: device.id, ...geometry, colorScheme, reset}));
+  store.dispatch(setViewportOptions({id: device.id, ...geometry, orientation, colorScheme, reset}));
   const effective = toActiveDevice(device, store.getState());
   await applyDeviceColorScheme(webview, effective.colorScheme);
   // React applies the frame dimensions asynchronously. Wait for the guest to
