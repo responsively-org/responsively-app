@@ -136,12 +136,23 @@ const readJson = (file: string): Record<string, unknown> | null => {
   }
 };
 
-/** Write via a temp file so a crash can't truncate someone's config. */
+/**
+ * Write via a temp file so a crash can't truncate someone's config. The rename
+ * replaces the file, so follow symlinks and carry over the permissions: these
+ * configs can hold credentials.
+ */
 const writeAtomic = (file: string, contents: string): void => {
   fs.mkdirSync(path.dirname(file), {recursive: true});
-  const tmp = `${file}.responsively.tmp`;
-  fs.writeFileSync(tmp, contents, 'utf-8');
-  fs.renameSync(tmp, file);
+  const existing = fs.statSync(file, {throwIfNoEntry: false});
+  const target = existing ? fs.realpathSync(file) : file;
+  const mode = existing && existing.mode & 0o777;
+  const tmp = `${target}.responsively.tmp`;
+  fs.writeFileSync(tmp, contents, {encoding: 'utf-8', mode});
+  if (mode !== undefined) {
+    // The mode above is subject to the umask and ignored for a leftover file.
+    fs.chmodSync(tmp, mode);
+  }
+  fs.renameSync(tmp, target);
 };
 
 // Use parsed table locations so examples in multiline strings are never treated as
