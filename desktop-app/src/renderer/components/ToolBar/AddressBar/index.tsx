@@ -1,5 +1,6 @@
 import {Icon} from '@iconify/react';
 import cx from 'classnames';
+import {addProtocol} from 'common/address';
 import {IPC_MAIN_CHANNELS, OpenUrlArgs} from 'common/constants';
 import {AuthRequestArgs} from 'main/http-basic-auth';
 import {PermissionRequestArg} from 'main/web-permissions/PermissionsManager';
@@ -85,20 +86,13 @@ const AddressBar = () => {
 
   const dispatchAddress = useCallback(
     (url?: string) => {
-      let newAddress = url ?? typedAddress;
-      if (!newAddress.trim()) {
+      const newAddress = (url ?? typedAddress).trim();
+      if (!newAddress) {
         setTypedAddress(address);
         return;
       }
-      if (newAddress.indexOf('://') === -1) {
-        let protocol = 'https://';
-        if (newAddress.indexOf('localhost') !== -1 || newAddress.indexOf('127.0.0.1') !== -1) {
-          protocol = 'http://';
-        }
-        newAddress = protocol + newAddress;
-      }
       if (url && url !== typedAddress) setTypedAddress(url);
-      dispatch(setAddress(newAddress));
+      dispatch(setAddress(addProtocol(newAddress)));
     },
     [address, dispatch, typedAddress]
   );

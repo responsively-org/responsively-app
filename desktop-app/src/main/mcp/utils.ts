@@ -1,3 +1,4 @@
+import {addProtocol} from '../../common/address';
 import {DEFAULT_MCP_PORT, MCP_PORT_ENV_VAR} from '../../common/mcp';
 
 export const resolveMcpPort = (env: NodeJS.ProcessEnv = process.env): number => {
@@ -24,11 +25,9 @@ export const normalizeUrl = (input: string): string => {
     throw new Error('URL must not be empty');
   }
   // A colon followed by a digit is a host:port (localhost:3000), not a scheme.
-  const hasExplicitScheme = url.includes('://') || /^[a-z][a-z0-9+.-]*:(?![0-9])/i.test(url);
+  const hasExplicitScheme = /^[a-z][a-z0-9+.-]*:(?![0-9])/i.test(url);
   if (!hasExplicitScheme) {
-    const protocol =
-      url.indexOf('localhost') !== -1 || url.indexOf('127.0.0.1') !== -1 ? 'http://' : 'https://';
-    url = protocol + url;
+    url = addProtocol(url);
   }
   let parsed: URL;
   try {

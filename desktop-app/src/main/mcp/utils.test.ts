@@ -33,6 +33,15 @@ describe('normalizeUrl', () => {
     expect(normalizeUrl('127.0.0.1:8080/page')).toBe('http://127.0.0.1:8080/page');
   });
 
+  it('ignores a URL in the query of a bare address', () => {
+    expect(normalizeUrl('example.com/login?next=https://app.example.com')).toBe(
+      'https://example.com/login?next=https://app.example.com'
+    );
+    expect(normalizeUrl('example.com/login?next=http://localhost:3000')).toBe(
+      'https://example.com/login?next=http://localhost:3000'
+    );
+  });
+
   it('passes through http, https and file URLs', () => {
     expect(normalizeUrl('http://example.com/a')).toBe('http://example.com/a');
     expect(normalizeUrl('https://example.com')).toBe('https://example.com');
